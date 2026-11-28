@@ -15,9 +15,10 @@ import * as D from './domain.js';
 import * as BC from './brandcheck.js';
 import * as HL from './health.js';
 import { BRANDS, CATEGORIES } from './brands.js';
-import { GUIDE, DISCLAIMER, DISCLAIMER_VERSION } from './guide.js';
+import { GUIDE, GUIDE_VERSION, DISCLAIMER, DISCLAIMER_VERSION } from './guide.js';
 import { HOWTO, FAQ, SHORTCUTS, forHost } from './help.js';
 import { icon } from './icons.js';
+import { guideArt, guidePic } from './guide-art.js';
 import { phoneRow, renderPhoneList, phoneItemView, menuDialog, isPhone, phoneViewToggle, phoneUp, setupPhoneDrag, tutorialDialog, maybeShowTutorial, BROWSER_CHOICES } from './ui-phone.js';
 import { startPractice } from './practice.js';
 import { closeDropdown, setupTreeDnD, menuBar, treeContextMenu, applyLayoutSettings, splitter, shortcutsDialog, treeArrowKeys, treeDraggable } from './ui-pc.js';
@@ -270,10 +271,20 @@ async function bootInner() {
   setBootStep('アプリの設定など（同意）の読み込み');
   const agreed = (await store.getSetting('disclaimerAccepted', 0)) >= DISCLAIMER_VERSION;
   setBootStep('前回のファイルを開く');
-  if (agreed && settings.openLastOnStart !== false && (await openLastFile())) return;
+  if (agreed && settings.openLastOnStart !== false && (await openLastFile())) { maybeShowGuide(); return; }
   setBootStep('最初の画面を出す');
   renderStart();
   if (!agreed) await disclaimerDialog(true);
+  maybeShowGuide();
+}
+
+/**
+ * 安全ガイドを、まだ読んでいない人に1回だけ自動で出す（同意のあと。すでに使っている人は、更新後の最初の起動で）。
+ * 画面を出したあとに呼ぶ（起動の見張りに「止まった」と思われないように）。どこかで一度開いたら、もう出さない
+ */
+async function maybeShowGuide() {
+  if ((await store.getSetting('guideShown', 0)) >= GUIDE_VERSION) return;
+  await guideDialog({ first: true });
 }
 
 // アプリの設定など（設定・最近使ったファイルの一覧・端末内の控え・下書き）が読めない／壊れていた／書けないとき：
@@ -3375,16 +3386,22 @@ function richText(t) {
 /**
  * 安全ガイド・免責事項・使い方・よくある質問の本文。
  * collapsible：使い方は節の題だけ、よくある質問は質問だけを並べ、押すと中身が開く（知りたいところだけ読めるように）
+ * foldItems：質問と答えの形（items）だけを、押すと開く形にする（安全ガイドの「よくある手口」）
  */
-function guideBody(doc, { collapsible = false } = {}) {
+function guideBody(doc, { collapsible = false, foldItems = collapsible } = {}) {
   const rt = richText;
   const content = (s) => [
+    // 安全ガイド：節の頭の絵
+    s.art ? guideArt(s.art) : null,
     s.p ? s.p.map((t) => h('p', {}, rt(t))) : null,
-    s.list?.length ? h('ul', {}, s.list.map((t) => h('li', {}, rt(t)))) : null,
+    // [絵, 文] の項目は、左に小さな絵を付ける（安全ガイド）
+    s.list?.length ? h('ul', { class: s.list.some(Array.isArray) ? 'pic-list' : null }, s.list.map((t) => (Array.isArray(t)
+      ? h('li', {}, guidePic(t[0], icon), h('span', {}, rt(t[1])))
+      : h('li', {}, rt(t))))) : null,
     // ボタンの絵の意味：実際の絵と意味を1行ずつ
     s.icons?.length ? h('ul', { class: 'icon-legend' }, s.icons.map(([ic, t]) => h('li', {}, icon(ic), h('span', {}, t)))) : null,
-    s.items ? (collapsible
-      ? h('div', { class: 'faq-list' }, s.items.map(([t, d]) => h('details', { class: 'faq-q' }, h('summary', {}, t), h('p', {}, rt(d)))))
+    s.items ? (foldItems
+      ? h('div', { class: 'faq-list' }, s.items.map(([t, d, pic]) => h('details', { class: 'faq-q' }, h('summary', { class: pic ? 'pic-sum' : null }, pic ? guidePic(pic, icon) : null, pic ? h('span', {}, t) : t), h('p', {}, rt(d)))))
       : h('dl', {}, s.items.map(([t, d]) => [h('dt', {}, t), h('dd', {}, rt(d))]))) : null,
   ];
   return [
@@ -3395,8 +3412,60 @@ function guideBody(doc, { collapsible = false } = {}) {
   ];
 }
 
-function guideDialog() {
-  return modal({ title: GUIDE.title, wide: true, body: guideBody(GUIDE), buttons: [{ label: '閉じる', value: null, kind: 'primary' }] });
+/**
+ * 安全ガイド：1つの節を1ページにして、［次へ］・スワイプ・← → キーでめくる
+ * （全部を1枚に続けると長く、どこまで読んだか分からなくなるため。絵が各ページの入口になる）
+ */
+function guideDialog(opts) {
+  const first = opts?.first === true; // 起動時に自動で出したとき（ボタンから開いたときは、イベントが渡る）
+  store.setSetting('guideShown', GUIDE_VERSION); // どこから開いても「読んだ」にする（起動時にもう一度出さない）
+  const pages = GUIDE.sections;
+  const last = pages.length - 1;
+  let i = 0;
+  let backBtn = null, nextBtn = null, body = null;
+  const page = h('div', { class: 'guide-page' });
+  const dots = h('span', { class: 'tut-dots', 'aria-hidden': 'true' }, pages.map(() => h('span', {})));
+  const count = h('span', { class: 'muted small' });
+  const draw = () => {
+    clear(page, i === 0 && first ? h('p', { class: 'info-box small' }, `はじめに、よくある手口と身の守り方を ${pages.length} ページで紹介します。右上の ✕ でいつでも閉じられ、あとからメニューの「ヘルプ」→「安全ガイド」で読めます。`) : null,
+      i === 0 && GUIDE.intro ? h('p', { class: 'lead' }, GUIDE.intro) : null,
+      guideBody({ sections: [pages[i]] }, { foldItems: true }));
+    [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
+    count.textContent = `${i + 1} / ${pages.length}`;
+    backBtn.hidden = i === 0;
+    nextBtn.textContent = i === last ? '閉じる' : '次へ';
+    body.scrollTop = 0;
+  };
+  const go = (n) => { if (n >= 0 && n <= last && n !== i) { i = n; draw(); } };
+  return modal({
+    title: GUIDE.title,
+    wide: true,
+    cls: 'guide-modal',
+    body: [page],
+    // ボタンは下に固定しておく（長いページでも、いつでもめくれるように）。最後のページの［閉じる］だけが閉じる
+    buttons: [
+      { label: '戻る', value: null, validate: () => { go(i - 1); return false; } },
+      { label: '次へ', value: null, kind: 'primary', validate: () => { if (i < last) { go(i + 1); return false; } return true; } },
+    ],
+    onOpen: (dlg) => {
+      body = dlg.querySelector('.modal-body');
+      const foot = dlg.querySelector('.modal-foot');
+      [backBtn, nextBtn] = foot.querySelectorAll('.btn');
+      foot.prepend(h('span', { class: 'guide-progress' }, dots, count));
+      dlg.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
+      });
+      // スマホ：左右にスワイプしてめくる（縦のスクロールとは、動いた向きで見分ける）
+      let sx = 0, sy = 0;
+      body.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      body.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? i + 1 : i - 1);
+      }, { passive: true });
+      draw();
+    },
+  });
 }
 
 // ================= 使い方・よくある質問・キー操作 =================

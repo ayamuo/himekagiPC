@@ -338,6 +338,28 @@ input.expired { border-color: var(--danger); color: var(--danger); }
 .guide-sec li { margin: .25rem 0; }
 .guide-sec dt { font-weight: 600; margin-top: .6rem; }
 .guide-sec dd { margin: .15rem 0 0 1rem; }
+/* 安全ガイドの絵（guide-art.js）：節の頭に、文字と同じ色で */
+.guide-art { display: block; width: 100%; max-width: 400px; height: auto; margin: .5rem auto .7rem; color: var(--text); font-family: inherit; }
+.guide-art.guide-art-wide { max-width: 460px; }
+/* 安全ガイドのページ形式：下の段に、どのページかの点と「1 / 5」 */
+.guide-progress { display: flex; align-items: center; gap: .6rem; margin-right: auto; }
+.guide-progress .tut-dots { margin: 0; }
+.guide-page .guide-sec { margin-bottom: 0; }
+/* 安全ガイドの項目ごとの小さな絵：左に絵、右に文 */
+.guide-sec ul.pic-list { list-style: none; padding-left: 0; }
+.guide-sec ul.pic-list li { display: flex; gap: .65rem; align-items: flex-start; margin: .55rem 0; }
+.guide-pic, .ic.guide-pic { width: 2rem; height: 2rem; flex: none; }
+/* 絵のある質問：▶・絵・題を横に並べ、長い題は題の列の中で折り返す */
+.faq-q > summary.pic-sum { display: flex; align-items: center; gap: .5rem; list-style: none; }
+.faq-q > summary.pic-sum::-webkit-details-marker { display: none; }
+.faq-q > summary.pic-sum::before { content: '▶'; font-size: .7em; flex: none; transition: transform .15s; }
+.faq-q[open] > summary.pic-sum::before { transform: rotate(90deg); }
+.faq-q > summary .guide-pic { width: 1.7rem; height: 1.7rem; }
+/* ページで高さが変わって窓が上下に動かないよう、高さを決めておく（設定の画面と同じ） */
+.modal.guide-modal { height: min(50rem, calc(100vh - 2rem)); }
+.modal.guide-modal .modal-body { flex: 1 1 auto; }
+.phone .modal.guide-modal { height: calc(100vh - 1rem); }
+@media (max-width: 560px) { .modal.guide-modal { height: calc(100vh - 1rem); } }
 /* 使い方：節の題だけを並べ、押すと中身が開く */
 .guide-fold { margin-bottom: 0; border-top: 1px solid var(--line); }
 .guide-fold:last-child { border-bottom: 1px solid var(--line); }

@@ -732,6 +732,39 @@ await test('日付は端末の言語に関係なく YYYY/MM/DD で表示し、�
   assert.equal(parseDateText('2028/02/29'), '2028-02-29'); // うるう年
 });
 
+await test('安全ガイドの絵：どれも本当にあり、軽く（合計 15KB 未満）、外のものを読み込まない', async () => {
+  const { GUIDE } = await appJs('guide.js');
+  const { GUIDE_ART } = await appJs('guide-art.js');
+  const used = GUIDE.sections.map((s) => s.art).filter(Boolean);
+  assert.ok(used.length >= 5, '節に絵がない');
+  for (const a of used) assert.ok(GUIDE_ART[a], `絵がありません: ${a}`);
+  let total = 0;
+  for (const [k, svg] of Object.entries(GUIDE_ART)) {
+    total += Buffer.byteLength(svg);
+    assert.ok(/^<svg class="guide-art[^"]*" role="img" aria-label="[^"]+"/.test(svg), `${k}: 読み上げ用の説明がない`);
+    assert.ok(!/href|<image|<script|<foreignObject|url\(|\bon[a-z]+=/i.test(svg), `${k}: 外のものを読み込む・動く部分がある`);
+    assert.equal((svg.match(/<svg/g) || []).length, 1, k);
+  }
+  assert.ok(total < 15000, `安全ガイドの絵が大きすぎる: ${total} バイト`);
+  // 項目ごとの小さな絵：どの項目にも絵があり、名前が本当にある。合計も軽く
+  const { GUIDE_PICS } = await appJs('guide-art.js');
+  const { ICONS } = await appJs('icons.js');
+  const pics = GUIDE.sections.flatMap((s) => [...(s.list || []).map((x) => (Array.isArray(x) ? x[0] : null)), ...(s.items || []).map((x) => x[2] ?? null)]);
+  assert.ok(pics.length >= 30, `項目が少ない: ${pics.length}`);
+  for (const p of pics) {
+    assert.ok(p, '小さな絵のない項目がある');
+    assert.ok(p.startsWith('ic:') ? ICONS[p.slice(3)] : GUIDE_PICS[p], `小さな絵がありません: ${p}`);
+  }
+  let picTotal = 0;
+  for (const [k, inner] of Object.entries(GUIDE_PICS)) {
+    picTotal += Buffer.byteLength(inner);
+    assert.ok(!/<svg|href|<image|<script|<foreignObject|<text|url\(|\bon[a-z]+=/i.test(inner), `${k}: 使ってはいけない部品がある`);
+  }
+  assert.ok(picTotal < 15000, `小さな絵が大きすぎる: ${picTotal} バイト`);
+  const sw = fs.readFileSync(path.join(here, '..', 'app', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("'js/guide-art.js'"), 'sw.js のキャッシュの一覧にない');
+});
+
 await test('説明の文の中の絵（{i:名前}）と「ボタンの絵の意味」の絵が、どれも本当にある', async () => {
   const { ICONS } = await appJs('icons.js');
   const names = new Set();
