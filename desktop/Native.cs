@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>Win32 API の宣言</summary>
 internal static class Native

@@ -38,7 +38,7 @@ window.auditDone = (async () => {
   vault.children.push(item);
   const session = await X.deriveSession('audit-only-master-password');
   const encrypted = await X.encryptVault(vault, session);
-  await window.__kagibakoTest.open('audit-only.kagi', new TextEncoder().encode(encrypted.text));
+  await window.__himekagiTest.open('audit-only.kagi', new TextEncoder().encode(encrypted.text));
   const pw = document.querySelector('input[type=password]');
   pw.value = 'audit-only-master-password';
   document.querySelector('form').requestSubmit();
@@ -84,7 +84,7 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(file));
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kagibako-audit-'));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'himekagi-audit-'));
 const browser = spawn(process.env.AUDIT_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
 let ws;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -122,5 +122,5 @@ try {
   await new Promise(r => server.close(r));
   await sleep(500);
   // Only delete this run's freshly created temporary browser profile.
-  if (path.dirname(profile) === os.tmpdir() && path.basename(profile).startsWith('kagibako-audit-')) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  if (path.dirname(profile) === os.tmpdir() && path.basename(profile).startsWith('himekagi-audit-')) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
 }

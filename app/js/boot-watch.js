@@ -1,6 +1,6 @@
 // 起動の見張り（モジュールではない、小さな独立したスクリプト）
 // app.js が読み込めない・起動の途中で返事を待ったまま進まない、といったときも「読み込み中…」のままにしない。
-// 15 秒たっても最初の画面が出ていなければ、そのとき何をしていたか（app.js が window.__kagibakoBootStep に書く）と［もう一度読み込む］を出す。
+// 15 秒たっても最初の画面が出ていなければ、そのとき何をしていたか（app.js が window.__himekagiBootStep に書く）と［もう一度読み込む］を出す。
 // 起動があとで終われば、app.js が画面を描き直すので、この知らせは消える。
 (function () {
   var LIMIT_MS = 15000;
@@ -8,7 +8,7 @@
     var app = document.getElementById('app');
     var boot = app && app.querySelector('.boot');
     if (!boot || document.getElementById('boot-watch')) return;
-    var step = window.__kagibakoBootStep || 'アプリの読み込み（プログラムを読み込めていない可能性があります）';
+    var step = window.__himekagiBootStep || 'アプリの読み込み（プログラムを読み込めていない可能性があります）';
     var box = document.createElement('div');
     box.id = 'boot-watch';
     box.className = 'center-card boot-error';
@@ -29,7 +29,7 @@
     row.appendChild(btn);
     var p2 = document.createElement('p');
     p2.className = 'muted small';
-    p2.textContent = '何度も止まる場合は、Kagibako を終了してから起動し直してください。直らないときは、この画面の文を作者に知らせてください。';
+    p2.textContent = '何度も止まる場合は、Himekagi を終了してから起動し直してください。直らないときは、この画面の文を作者に知らせてください。';
     box.appendChild(h1);
     box.appendChild(safe);
     box.appendChild(p1);

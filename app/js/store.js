@@ -1,6 +1,6 @@
 // 端末内ストレージ。保存するのはすべて暗号化済みデータのみ。
-//   PC版     : Kagibako 本体が、Kagibako のフォルダの中（data フォルダの store）に普通のファイルとして保存する
-//   Android版: Kagibako 本体が、アプリ専用の場所（files/store）に普通のファイルとして保存する
+//   PC版     : Himekagi 本体が、Himekagi のフォルダの中（data フォルダの store）に普通のファイルとして保存する
+//   Android版: Himekagi 本体が、アプリ専用の場所（files/store）に普通のファイルとして保存する
 //              （WebView の保存場所は、WebView の更新などで消えることがあり、利用者の管理も届かないため使わない）
 //   ブラウザ : IndexedDB
 //   known   : 金庫ごとの「この端末が最後に扱った版」と暗号化スナップショット（デグレ検出・復旧用）
@@ -9,7 +9,7 @@
 //   settings: 設定
 import * as host from './host.js';
 
-const DB_NAME = 'kagibako';
+const DB_NAME = 'himekagi';
 const DB_VER = 1;
 const SNAPSHOT_MAX = 30; // 統合のときの「共通の元の版」をなるべく長く残すため
 
@@ -41,10 +41,7 @@ function reportBroken(store, r) {
  */
 export async function resetMemo() {
   if (useHost) {
-    const movedTo = (await host.call('store', { op: 'reset' }, 30_000))?.movedTo || null;
-    // WebView の保存場所に残っている 0.9.3 までの古いメモを、次の起動でまた引き継がないよう、引き継ぎ済みにしておく
-    await hostOp('put', 'settings', 'migratedFromBrowserAt', `reset ${new Date().toISOString()}`).catch(() => {});
-    return movedTo;
+    return (await host.call('store', { op: 'reset' }, 30_000))?.movedTo || null;
   }
   if (!hasIDB()) { for (const m of Object.values(mem)) m.clear(); return null; }
   for (const name of ['known', 'handles', 'drafts', 'settings']) await op(name, 'readwrite', (s) => s.clear());
@@ -82,13 +79,9 @@ async function op(store, mode, fn) {
 /** 読めなければ undefined（無いものとして扱う） */
 export async function get(store, key) {
   try {
-    return await getStrict(store, key);
+    if (useHost) { const r = await hostOp('get', store, key); reportBroken(store, r); return r?.found ? r.value : undefined; }
+    return await op(store, 'readonly', (s, m) => (m ? m.get(key) : s.get(key)));
   } catch (e) { memoProblem('read', store, e); return undefined; }
-}
-/** 「無い」と「読めない」を区別する（読めないときはエラー）。引き継ぎのように、取り違えると上書きしてしまう所で使う */
-async function getStrict(store, key) {
-  if (useHost) { const r = await hostOp('get', store, key); reportBroken(store, r); return r?.found ? r.value : undefined; }
-  return op(store, 'readonly', (s, m) => (m ? m.get(key) : s.get(key)));
 }
 /** 書けなければ書かずに進む */
 export async function put(store, key, val) {
@@ -176,53 +169,3 @@ export async function getSetting(k, def) {
   return v === undefined ? def : v;
 }
 export const setSetting = (k, v) => put('settings', k, v);
-
-/**
- * PC版・Android版：0.9.3 まで WebView の保存場所（IndexedDB）に置いていたものを、一度だけ本体のファイルへ写す。
- * 「最近使ったファイル」は、Android版はファイルの場所なので写す。PC版はブラウザのファイルの権限なので写せない（開き直せば、また一覧に入る）。
- * ブラウザの保存場所が応えないときは待ち続けず（起動を止めない）、次の起動でもう一度試す。
- */
-export async function migrateFromBrowserStorage({ timeoutMs = 5000 } = {}) {
-  if (!useHost || !hasIDB()) return 'none';
-  // 本体のメモが読めないときは、引き継いだかどうか分からない。古いもので上書きしないよう、今回はやめる
-  let done;
-  try { done = await getStrict('settings', 'migratedFromBrowserAt'); } catch (e) { console.warn('memo not readable; migration skipped', e); return 'failed'; }
-  if (done !== undefined) return 'done';
-  const readAll = async () => {
-    const names = (await indexedDB.databases?.())?.map((d) => d.name) || [DB_NAME];
-    if (!names.includes(DB_NAME)) return null; // 前のデータが無い
-    const d = await db();
-    const read = (name) => new Promise((resolve, reject) => {
-      const out = [];
-      const tx = d.transaction(name, 'readonly');
-      const req = tx.objectStore(name).openCursor();
-      req.onsuccess = () => { const c = req.result; if (c) { out.push({ key: c.key, value: c.value }); c.continue(); } };
-      tx.oncomplete = () => resolve(out);
-      tx.onerror = () => reject(tx.error);
-    });
-    return { known: await read('known'), drafts: await read('drafts'), settings: await read('settings'), handles: host.isAndroid ? await read('handles') : [] };
-  };
-  let old;
-  try {
-    old = await Promise.race([readAll(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))]);
-  } catch (e) {
-    console.warn('browser storage not readable', e);
-    return 'failed';
-  }
-  // 読み書きのどこかで失敗したら、引き継ぎ済みの印を付けずにやめる（次の起動でもう一度。すでに写したものは「本体の側にある」として飛ばす）
-  let n = 0;
-  try {
-    for (const name of ['known', 'drafts', 'settings', 'handles']) {
-      for (const { key, value } of old?.[name] || []) {
-        if ((await getStrict(name, key)) !== undefined) continue; // 本体の側にもうあれば、そちらを使う
-        await hostOp('put', name, key, value);
-        n++;
-      }
-    }
-    await hostOp('put', 'settings', 'migratedFromBrowserAt', new Date().toISOString());
-  } catch (e) {
-    console.warn('migration not finished', e);
-    return 'failed';
-  }
-  return n ? 'migrated' : 'none';
-}

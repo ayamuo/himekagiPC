@@ -52,8 +52,3 @@ export function encodeSjis(str) {
 export function decodeSjis(bytes) {
   return decoder().decode(bytes);
 }
-
-/** CP932 で表現できない文字の一覧（重複なし） */
-export function findUnmappable(str) {
-  return [...new Set(encodeSjis(str).unmappable)];
-}

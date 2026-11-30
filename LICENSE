@@ -1,9 +1,9 @@
-Kagibako ライセンス（第1版）
+Himekagi ライセンス（第1版）
 
 Copyright (c) 2026 ayamuo
 
 第1条（このライセンスについて）
-このライセンスは、著作権者 ayamuo（以下「著作者」）が提供する Kagibako（プログラム、ソースコード、画面のデザイン、アイコン・ロゴ、文章、説明書など、このライセンスとともに提供されるもの一式。以下「本ソフトウェア」）を利用するための条件を定めるものです。本ソフトウェアを利用、複製、改変または配布した人は、このライセンスに同意したものとみなします。
+このライセンスは、著作権者 ayamuo（以下「著作者」）が提供する Himekagi（プログラム、ソースコード、画面のデザイン、アイコン・ロゴ、文章、説明書など、このライセンスとともに提供されるもの一式。以下「本ソフトウェア」）を利用するための条件を定めるものです。本ソフトウェアを利用、複製、改変または配布した人は、このライセンスに同意したものとみなします。
 
 第2条（許可すること）
 著作者は、このライセンスの条件に従うことを条件として、すべての人に対し、無償で、次のことを許可します。
@@ -16,7 +16,7 @@ Copyright (c) 2026 ayamuo
 本ソフトウェア等を配布するときは、次のすべてを守らなければなりません。
 1. 上記の著作権表示とこのライセンスの全文を、本ソフトウェア等と一緒に配布すること
 2. 本ソフトウェアに含まれる他者のソフトウェアのライセンス表示（THIRD-PARTY-NOTICES.md 及び app/licenses フォルダ）を、本ソフトウェア等と一緒に配布すること
-3. 改変したものを配布するときは、改変したこと及び元が Kagibako であることを分かるように示し、著作者が提供する公式版と誤認されるおそれのある名称、ロゴ又は表示を使わないこと
+3. 改変したものを配布するときは、改変したこと及び元が Himekagi であることを分かるように示し、著作者が提供する公式版と誤認されるおそれのある名称、ロゴ又は表示を使わないこと
 4. 受け取った人も、このライセンスと同じ条件で本ソフトウェア等を利用できるようにすること
 
 第4条（禁止すること）
@@ -44,24 +44,24 @@ Copyright (c) 2026 ayamuo
 このライセンスの条件に違反した人に対するこのライセンスによる許可は、通知なく直ちに終了します。この場合、その人は本ソフトウェア等の利用、複製及び配布をやめ、保有する複製物を削除しなければなりません。
 
 第10条（権利の留保）
-このライセンスで明示的に許可していない権利は、すべて著作者に留保されます。このライセンスは、Kagibako の名称及びロゴを、出典として示す目的を超えて使用することを許可するものではありません。
+このライセンスで明示的に許可していない権利は、すべて著作者に留保されます。このライセンスは、Himekagi の名称及びロゴを、出典として示す目的を超えて使用することを許可するものではありません。
 
 第11条（法令上の権利及び以前の版）
-このライセンスは、法令によって認められる権利（私的使用のための複製など）を制限するものではありません。また、このライセンスより前に MIT ライセンスで配布した版（Kagibako 0.9.0）について、その版を受け取った人が MIT ライセンスに基づいてすでに得ている権利を取り消すものではありません。
+このライセンスは、法令によって認められる権利（私的使用のための複製など）を制限するものではありません。また、このライセンスより前に MIT ライセンスで配布した版（Kagibako 0.9.0。Kagibako は本ソフトウェアの前の名前）について、その版を受け取った人が MIT ライセンスに基づいてすでに得ている権利を取り消すものではありません。
 
 第12条（準拠法及び言語）
 このライセンスは日本法に準拠し、日本法に従って解釈されます。このライセンスの正文は日本語とし、下記の英語の訳文は参考のためのものです。両者に違いがある場合は、日本語の正文が優先します。
 
 ----------------------------------------------------------------------
 
-Kagibako License, Version 1 (English reference translation)
+Himekagi License, Version 1 (English reference translation)
 
 The Japanese text above is the official version. This English translation is provided for reference only; if the two differ, the Japanese text prevails.
 
 Copyright (c) 2026 ayamuo
 
 1. About this license
-This license sets out the conditions for using Kagibako (the programs, source code, screen designs, icons and logos, text, documentation and everything else provided with this license; the "Software") provided by the copyright holder ayamuo (the "Author"). Anyone who uses, copies, modifies or distributes the Software is deemed to have agreed to this license.
+This license sets out the conditions for using Himekagi (the programs, source code, screen designs, icons and logos, text, documentation and everything else provided with this license; the "Software") provided by the copyright holder ayamuo (the "Author"). Anyone who uses, copies, modifies or distributes the Software is deemed to have agreed to this license.
 
 2. What is permitted
 Subject to the conditions of this license, the Author grants everyone, free of charge, permission to:
@@ -74,7 +74,7 @@ Subject to the conditions of this license, the Author grants everyone, free of c
 When distributing the Software and Derivatives, you must:
 (1) include the above copyright notice and the full text of this license;
 (2) include the license notices for third-party software contained in the Software (THIRD-PARTY-NOTICES.md and the app/licenses folder);
-(3) for modified versions, clearly state that they have been modified and that they are based on Kagibako, and not use any name, logo or presentation that could be mistaken for the official version provided by the Author; and
+(3) for modified versions, clearly state that they have been modified and that they are based on Himekagi, and not use any name, logo or presentation that could be mistaken for the official version provided by the Author; and
 (4) ensure that recipients can use the Software and Derivatives under the same conditions as this license.
 
 4. What is prohibited
@@ -102,10 +102,10 @@ The Software contains software whose copyrights are held by others. Their own li
 If you violate the conditions of this license, the permissions granted to you under this license end immediately without notice. In that case, you must stop using, copying and distributing the Software and Derivatives and delete all copies in your possession.
 
 10. Reservation of rights
-All rights not expressly granted by this license are reserved by the Author. This license does not permit use of the Kagibako name or logo beyond what is needed to identify the origin of the Software.
+All rights not expressly granted by this license are reserved by the Author. This license does not permit use of the Himekagi name or logo beyond what is needed to identify the origin of the Software.
 
 11. Statutory rights and earlier versions
-This license does not limit any rights granted by law (such as copying for private use). It also does not revoke rights that recipients of the version previously distributed under the MIT License (Kagibako 0.9.0) have already obtained under that license.
+This license does not limit any rights granted by law (such as copying for private use). It also does not revoke rights that recipients of the version previously distributed under the MIT License (Kagibako 0.9.0; Kagibako is the former name of this software) have already obtained under that license.
 
 12. Governing law and language
 This license is governed by and construed in accordance with the laws of Japan. The official text of this license is in Japanese.

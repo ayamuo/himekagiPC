@@ -4,21 +4,21 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-using static Kagibako.Native;
+using static Himekagi.Native;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
-/// Kagibako（鍵箱）のデスクトップ版。スマホ版と同じ app フォルダの画面を WebView2 で表示する。
-/// ・アプリ内は https://kagibako.example/ という端末内だけの仮想ホストで提供（ネットワークには出ない）
+/// Himekagi（ひめかぎ）のデスクトップ版。スマホ版と同じ app フォルダの画面を WebView2 で表示する。
+/// ・アプリ内は https://himekagi.example/ という端末内だけの仮想ホストで提供（ネットワークには出ない）
 /// ・外部サイトへの移動は禁止し、URL を開く操作は既定のブラウザに渡す
 /// ・PC版だけの機能（自動入力・ホットキー・タスクトレイ・自動バックアップ）は、画面からのメッセージで実行する
-/// ・端末内データ（暗号化済みの控え等）と自動バックアップは、Kagibako のフォルダの中（data・backup）に保存（Program.cs）
+/// ・端末内データ（暗号化済みの控え等）と自動バックアップは、Himekagi のフォルダの中（data・backup）に保存（Program.cs）
 /// ・端末内データと .kagi の読み書きは、ブラウザの保存場所を使わず、この本体が普通のファイルとして行う（HostFiles.cs）
 /// </summary>
 public sealed class MainForm : Form
 {
-    private const string Host = "kagibako.example";
+    private const string Host = "himekagi.example";
     private static readonly string Origin = $"https://{Host}/";
     private static readonly string StartUrl = $"{Origin}index.html";
     private const int HotkeyId = 1;
@@ -30,7 +30,7 @@ public sealed class MainForm : Form
     private int _clipToken;
     private bool _typing;
     private TaskCompletionSource<string>? _closeWait;
-    // 自動バックアップの既定の置き場所：Kagibako のフォルダの中（ドキュメントなど、ほかの場所には作らない）
+    // 自動バックアップの既定の置き場所：Himekagi のフォルダの中（ドキュメントなど、ほかの場所には作らない）
     private static readonly string DefaultBackupDir = Path.Combine(AppContext.BaseDirectory, "backup");
 
     private const int DefaultWidth = 720, DefaultHeight = 520;
@@ -59,7 +59,7 @@ public sealed class MainForm : Form
         {
             try { BeginInvoke(BringToFront_); } catch { /* 終了中 */ }
         }, null, -1, false);
-        Text = "Kagibako";
+        Text = "Himekagi";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         // 小さめの大きさ。画面の拡大率に合わせて大きさを変える
         MinimumSize = new Size(LogicalToDeviceUnits(360), LogicalToDeviceUnits(320));
@@ -93,7 +93,7 @@ public sealed class MainForm : Form
         {
             MessageBox.Show(this,
                 "Microsoft Edge WebView2 ランタイムが見つかりません。\nMicrosoft の配布ページからインストールしてください。",
-                "Kagibako", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "Himekagi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             OpenExternal("https://developer.microsoft.com/microsoft-edge/webview2/");
             _allowClose = true;
             Close();
@@ -140,7 +140,7 @@ public sealed class MainForm : Form
         _winEventProc = OnForegroundChanged;
         _winEventHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _winEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
-        // Windows のロック・スリープ・サインアウトで Kagibako もロックする
+        // Windows のロック・スリープ・サインアウトで Himekagi もロックする
         Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
@@ -224,9 +224,9 @@ public sealed class MainForm : Form
                     "autotype" => await AutoTypeAsync(m),
                     // 自動入力のあと最小化している間でも見えるよう、入力先のウィンドウの上に案内を出す（入力位置は奪わない）
                     "notice" => ShowNotice(m),
-                    // 自動入力がエラーで止まったときなど、Kagibako の画面を元に戻して前に出す
+                    // 自動入力がエラーで止まったときなど、Himekagi の画面を元に戻して前に出す
                     "show" => ShowSelf(),
-                    // メニューの「Kagibako を終了」：× はトレイにしまうので、終了はここかトレイの右クリックから
+                    // メニューの「Himekagi を終了」：× はトレイにしまうので、終了はここかトレイの右クリックから
                     "quit" => Quit(),
                     // パスワード欄に入ったとき：日本語入力をオフにする（変換された文字がパスワードに入らないように）
                     "imeOff" => ImeOff(),
@@ -357,7 +357,7 @@ public sealed class MainForm : Form
     {
         var info = new GUITHREADINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<GUITHREADINFO>() };
         if (!GetGUIThreadInfo(0, ref info) || info.hwndFocus == IntPtr.Zero) return new { ok = false };
-        // いま入力位置がある窓が Kagibako の中（WebView2 の表示部分）のときだけ。よそのアプリの日本語入力には触らない
+        // いま入力位置がある窓が Himekagi の中（WebView2 の表示部分）のときだけ。よそのアプリの日本語入力には触らない
         if (GetAncestor(info.hwndFocus, GA_ROOT) != Handle) return new { ok = false };
         var ime = ImmGetDefaultIMEWnd(info.hwndFocus);
         if (ime == IntPtr.Zero) return new { ok = false };
@@ -389,7 +389,7 @@ public sealed class MainForm : Form
     private void ShowTrayNoticeOnce(string text)
     {
         if (_trayNoticeShown) return;
-        _tray.ShowBalloonTip(3000, "Kagibako", text, ToolTipIcon.Info);
+        _tray.ShowBalloonTip(3000, "Himekagi", text, ToolTipIcon.Info);
         _trayNoticeShown = true;
     }
 
@@ -609,7 +609,7 @@ public sealed class MainForm : Form
     {
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string((s ?? "").Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim(' ', '.');
-        if (cleaned.Length == 0) cleaned = "kagibako";
+        if (cleaned.Length == 0) cleaned = "himekagi";
         return cleaned.Length > 60 ? cleaned[..60] : cleaned;
     }
 
@@ -637,7 +637,7 @@ public sealed class MainForm : Form
     private void SetupTray()
     {
         _tray.Icon = Icon;
-        _tray.Text = "Kagibako";
+        _tray.Text = "Himekagi";
         var menu = new ContextMenuStrip();
         menu.Items.Add("開く", null, (_, _) => BringToFront_());
         menu.Items.Add("自動入力…", null, (_, _) =>
@@ -663,7 +663,7 @@ public sealed class MainForm : Form
         {
             // シャットダウン時は確認できないので、未保存の変更を暗号化して一時保存（次回のロック解除後に復元を案内）してから終わる
             e.Cancel = true;
-            try { await _web.CoreWebView2.ExecuteScriptAsync("window.__kagibakoEmergencyLock && window.__kagibakoEmergencyLock()"); } catch { }
+            try { await _web.CoreWebView2.ExecuteScriptAsync("window.__himekagiEmergencyLock && window.__himekagiEmergencyLock()"); } catch { }
             await Task.Delay(1500);
             _allowClose = true;
             Close();
@@ -676,7 +676,7 @@ public sealed class MainForm : Form
             Emit("minimized", new { }); // 「最小化したらロックする」設定なら、× でしまったときもロックする
             if (!_trayNoticeShown)
             {
-                _tray.ShowBalloonTip(3000, "Kagibako", "タスクトレイで動いています。終了はトレイのアイコンを右クリック →「終了」。", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(3000, "Himekagi", "タスクトレイで動いています。終了はトレイのアイコンを右クリック →「終了」。", ToolTipIcon.Info);
                 _trayNoticeShown = true;
             }
             return;
@@ -686,12 +686,12 @@ public sealed class MainForm : Form
         var dirty = "false";
         try
         {
-            dirty = await _web.CoreWebView2.ExecuteScriptAsync("!!(window.__kagibakoIsDirty && window.__kagibakoIsDirty())");
+            dirty = await _web.CoreWebView2.ExecuteScriptAsync("!!(window.__himekagiIsDirty && window.__himekagiIsDirty())");
             if (dirty == "true")
             {
                 // 「終了時に自動保存する」設定なら、画面側で保存してもらい結果を待つ
                 _closeWait = new TaskCompletionSource<string>();
-                var started = await _web.CoreWebView2.ExecuteScriptAsync("!!(window.__kagibakoAutoSaveOnClose && window.__kagibakoAutoSaveOnClose())");
+                var started = await _web.CoreWebView2.ExecuteScriptAsync("!!(window.__himekagiAutoSaveOnClose && window.__himekagiAutoSaveOnClose())");
                 if (started == "true")
                 {
                     var done = await Task.WhenAny(_closeWait.Task, Task.Delay(30000));
@@ -702,7 +702,7 @@ public sealed class MainForm : Form
         }
         catch { /* 判定できなければ未変更扱い */ }
         if (dirty == "true" &&
-            MessageBox.Show(this, "未保存の変更があります。保存せずに終了しますか？", "Kagibako",
+            MessageBox.Show(this, "未保存の変更があります。保存せずに終了しますか？", "Himekagi",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
             return;

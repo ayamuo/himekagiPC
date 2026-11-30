@@ -2,7 +2,7 @@
 //
 // base（共通の元の版）が分かる場合は3方向比較を行い、片方だけが変えた項目は自動でその変更を採用する。
 // 同じ項目を両方が変えた「衝突」だけ、更新日時が新しい方を初期値にしてユーザーに選んでもらう。
-import { ITEM_FIELDS, PROFILE_FIELDS, listItems, newFolder, walk, cloneVault, mergePasswordHistory, pushPasswordHistory } from './model.js';
+import { ITEM_FIELDS, PROFILE_FIELDS, findById, listItems, newFolder, walk, cloneVault, mergePasswordHistory, pushPasswordHistory } from './model.js';
 
 const CONTENT_KEYS = ITEM_FIELDS.map(([k]) => k);
 const val = (o, k) => (o?.[k] ?? '');
@@ -133,7 +133,7 @@ function ensureFolderPath(vault, path, other = null) {
     const of = otherContainer?.find((c) => c.type === 'folder' && c.name === name) || null;
     if (!f) {
       f = newFolder(name);
-      if (of && !locate(vault, of.id)) { f.id = of.id; f.created = of.created ?? f.created; }
+      if (of && !findById(vault, of.id)) { f.id = of.id; f.created = of.created ?? f.created; }
       container.push(f);
     }
     container = f.children;
@@ -181,18 +181,13 @@ function mergeFolders(out, A, B) {
     }
   }
   for (const [id, e] of bFolders) {
-    if (aFolders.has(id) || tombA.has(id) || locate(out, id)) continue;
+    if (aFolders.has(id) || tombA.has(id) || findById(out, id)) continue;
     ensureFolderPath(out, [...e.path, e.node.name], B);
   }
 }
 
-function locate(vault, id) {
-  for (const e of walk(vault.children)) if (e.node.id === id) return e;
-  return null;
-}
-
 function removeById(vault, id) {
-  const e = locate(vault, id);
+  const e = findById(vault, id);
   if (!e) return null;
   const list = e.parent ? e.parent.children : vault.children;
   list.splice(list.indexOf(e.node), 1);
@@ -209,7 +204,7 @@ export function mergeVaults(A, B, result) {
 
   for (const d of result.diffs) {
     if (d.kind === 'modified') {
-      const loc = locate(out, d.a.node.id);
+      const loc = findById(out, d.a.node.id);
       if (!loc) continue;
       const item = loc.node;
       let changed = false;

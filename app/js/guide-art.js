@@ -8,7 +8,7 @@ const G = 'fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin
 
 export const GUIDE_ART = {
   // 基本の習慣：届いたリンクからではなく、登録した公式サイトから開く
-  habits: `<svg class="guide-art" role="img" aria-label="メールのリンクからは開かず、Kagibako に登録した公式サイトから開く" viewBox="0 0 320 120">
+  habits: `<svg class="guide-art" role="img" aria-label="メールのリンクからは開かず、Himekagi に登録した公式サイトから開く" viewBox="0 0 320 120">
 <g ${G}>
 <rect x="18" y="20" width="88" height="62" rx="6" fill="var(--ic-blue-soft)" stroke="var(--ic-blue)"/><path d="m22 25 40 30 40-30" stroke="var(--ic-blue)"/>
 <circle cx="102" cy="80" r="15" fill="var(--ic-red-soft)" stroke="var(--ic-red)"/><path d="m95 73 14 14m0-14-14 14" stroke="var(--ic-red)"/>
@@ -65,8 +65,8 @@ export const GUIDE_ART = {
 <g fill="currentColor"><text x="55" y="88">パスワードを</text><text x="55" y="103">変える</text><text x="160" y="88">カード会社・</text><text x="160" y="103">銀行へ連絡</text><text x="265" y="88">#9110・188</text><text x="265" y="103">に相談</text></g></g>
 </svg>`,
 
-  // Kagibako の機能で守る：公式サイトを開く・ドメインを照合・強いパスワード
-  features: `<svg class="guide-art" role="img" aria-label="Kagibako は、公式サイトを開く・ドメインを照合する・強いパスワードを作る、で守る" viewBox="0 0 320 120">
+  // Himekagi の機能で守る：公式サイトを開く・ドメインを照合・強いパスワード
+  features: `<svg class="guide-art" role="img" aria-label="Himekagi は、公式サイトを開く・ドメインを照合する・強いパスワードを作る、で守る" viewBox="0 0 320 120">
 <g ${G}>
 <path d="M88 50h22m110 0h22" stroke="var(--ic-slate)" stroke-dasharray="2 6"/>
 <circle cx="58" cy="50" r="26" fill="var(--ic-blue-soft)" stroke="var(--ic-blue)"/><g stroke="var(--ic-blue)" stroke-width="2"><circle cx="58" cy="50" r="13"/><ellipse cx="58" cy="50" rx="6" ry="13"/><path d="M45 50h26"/></g>
@@ -101,6 +101,8 @@ export const GUIDE_PICS = {
   change: `<path d="M26 13A10.5 10.5 0 0 0 7 9M7 3v6h6M6 19a10.5 10.5 0 0 0 19 4m0 6v-6h-6" ${c('teal')}/><circle cx="14" cy="16" r="2.5" ${c('amber')}/><path d="M16.5 16H21" ${c('amber')}/>`,
   '2fa': `<rect x="9" y="3" width="14" height="26" rx="3" ${s('slate')} ${c('slate')}/><rect x="11.5" y="9" width="9" height="7" rx="1.5" ${s('teal')} ${c('teal')} stroke-width="1.6"/><path d="M14 12.5h.01M16 12.5h.01M18 12.5h.01" ${c('teal')} stroke-width="2.4"/><path d="m13 22 2 2 4-4" ${c('teal')}/>`,
   hurry: `<circle cx="15" cy="18" r="11" ${s('amber')} ${c('amber')}/><path d="M15 12v6l4 2" ${c('amber')}/><circle cx="25" cy="7" r="5.5" fill="var(--ic-red)"/><path d="M25 4.5v3m0 2.5h.01" stroke="#fff"/>`,
+  'wifi-x': `<path d="M3 12a18 18 0 0 1 26 0M8 17.5a11 11 0 0 1 14 -1.5M12.5 22.5a5 5 0 0 1 4-1.5M13 27h.01" ${c('blue')} stroke-width="2.4"/><circle cx="24" cy="23" r="6" ${s('red')} ${c('red')}/><path d="m21.5 20.5 5 5m0-5-5 5" ${c('red')}/>`,
+  'plus-call': `<path d="M8 6h4l2 6-3 2a14 14 0 0 0 7 7l2-3 6 2v4a3 3 0 0 1-3 3A20 20 0 0 1 5 9a3 3 0 0 1 3-3Z" ${s('violet')} ${c('violet')}/><path d="M24 2.5v10m-5-5h10" ${c('red')} stroke-width="2.8"/>`,
   // よくある手口
   phish: `<path d="M12 2v13a5 5 0 0 1-10 0v-2" ${c('slate')}/><rect x="12" y="17" width="17" height="12" rx="2" ${s('blue')} ${c('blue')}/><path d="m13 18.5 7.5 5.5 7.5-5.5" ${c('blue')}/>`,
   lookalike: `<rect x="2" y="6" width="13" height="19" rx="2" ${s('teal')} ${c('teal')}/><path d="M2 10.5h13" ${c('teal')}/><rect x="17" y="6" width="13" height="19" rx="2" ${s('red')} ${c('red')}/><path d="M17 10.5h13" ${c('red')}/>${q(21.5, 13, 'red')}`,

@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>Windows のクリップボード履歴（Win+V）・クラウド同期に残さない形でのコピー</summary>
 internal static class ClipboardUtil

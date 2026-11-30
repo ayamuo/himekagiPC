@@ -70,7 +70,7 @@ await test('復号して内容を読める', () => {
   assert.equal(it.issueDate, '2026-11-11');
   assert.equal(it.expirationDate, '2027-11-11');
 });
-await test('間違ったパスワードを検出', () => {
+await test('旧形式：間違ったパスワードを検出', () => {
   assert.throws(() => L.openLegacy(sample, 'abc124'), { name: 'WrongPasswordError' });
 });
 await test('56バイトを超えるパスワードは拒否', () => {
@@ -89,7 +89,7 @@ await test('暗号化→復号', async () => {
   assert.equal(out.header.revision, 1);
   assert.ok(!r1.text.includes('example.com'), '平文が漏れていない');
 });
-await test('間違ったパスワードを検出', async () => {
+await test('.kagi：間違ったパスワードを検出', async () => {
   await assert.rejects(X.decryptEnvelope(X.parseEnvelope(r1.text), 'wrong'), { name: 'WrongPasswordError' });
 });
 await test('ヘッダ（版番号）の改ざんを検出', async () => {
@@ -763,6 +763,27 @@ await test('安全ガイドの絵：どれも本当にあり、軽く（合計 1
   assert.ok(picTotal < 15000, `小さな絵が大きすぎる: ${picTotal} バイト`);
   const sw = fs.readFileSync(path.join(here, '..', 'app', 'sw.js'), 'utf8');
   assert.ok(sw.includes("'js/guide-art.js'"), 'sw.js のキャッシュの一覧にない');
+});
+
+await test('名前：前の名前は、残す必要のある所（パッケージ名・前の版を見つける所）だけにある', async () => {
+  const root = path.join(here, '..');
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const ok = /details\?id=jp\.kagibako/g; // パッケージ名（ストアに登録済みで変えられない）
+  for (const f of [...fs.readdirSync(path.join(root, 'app/js')).map((n) => `app/js/${n}`), 'app/index.html', 'app/manifest.webmanifest', 'app/sw.js', 'app/css/app.css', ...fs.readdirSync(path.join(root, 'desktop')).filter((n) => n.endsWith('.cs') && n !== 'Program.cs').map((n) => `desktop/${n}`), 'desktop/Himekagi.csproj']) {
+    const left = read(f).replace(ok, '').match(/.{0,20}(kagibako|鍵箱).{0,20}/i);
+    assert.ok(!left, `${f} に前の名前が残っています: ${left?.[0]}`);
+  }
+  // 前の名前の Kagibako と、同じデータを同時に開かない（前の名前の見張りを確かめる）
+  assert.ok(read('desktop/Program.cs').includes('MutexName(dataDir, "Kagibako")'));
+  // 画面と本体の呼び名が合っている（片方だけ変えると動かない）
+  const js = ['app.js', 'host.js', 'boot-watch.js'].map((n) => read(`app/js/${n}`)).join('');
+  const names = [...new Set(read('desktop/MainForm.cs').match(/window\.__\w+/g))];
+  assert.ok(names.length >= 3);
+  for (const n of names) assert.ok(js.includes(n), `画面の側に ${n} がありません`);
+  assert.ok(read('app/js/host.js').includes('globalThis.HimekagiAndroid'));
+  assert.ok(read('desktop/Himekagi.csproj').includes('<AssemblyName>Himekagi</AssemblyName>'));
+  assert.equal(read('LICENSE'), read('app/licenses/Himekagi-LICENSE.txt'));
+  for (const n of ['app/icons/icon-32.png', 'app/icons/icon-192.png', 'app/icons/icon-512.png', 'app/icons/logo.webp', 'desktop/app.ico']) assert.ok(fs.statSync(path.join(root, n)).size > 500, n);
 });
 
 await test('説明の文の中の絵（{i:名前}）と「ボタンの絵の意味」の絵が、どれも本当にある', async () => {

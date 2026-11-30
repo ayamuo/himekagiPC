@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using static Kagibako.Native;
+using static Himekagi.Native;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
 /// 自動入力。指定ウィンドウを前面にして、文字は Unicode 入力・特殊キーは仮想キーで送る。

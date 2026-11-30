@@ -13,16 +13,6 @@ export function unescapeXml(s) {
   });
 }
 
-/** & < > " ' をすべて実体参照にする */
-export function escapeXml(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
 /**
  * XML文字列を {name, attrs, children, text, raw} の木に変換する。
  * raw は要素全体の元テキスト（未知要素をそのまま書き戻すために使う）。

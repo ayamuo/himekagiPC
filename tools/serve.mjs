@@ -30,4 +30,4 @@ http.createServer((req, res) => {
     });
     res.end(data);
   });
-}).listen(port, '127.0.0.1', () => console.log(`Kagibako: http://localhost:${port}/`));
+}).listen(port, '127.0.0.1', () => console.log(`Himekagi: http://localhost:${port}/`));

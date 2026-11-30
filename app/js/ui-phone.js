@@ -1,4 +1,4 @@
-// Kagibako — スマホの画面（Android版、または幅の狭い画面）
+// Himekagi — スマホの画面（Android版、または幅の狭い画面）
 // 一覧 → アイテム の2段の画面と、☰ メニュー。暗号・ファイル形式・データの扱いは app.js や各モジュールと共通
 import { h, clear, modal, fmtDateTime, fmtDate, toast } from './ui.js';
 import { icon } from './icons.js';
@@ -63,9 +63,6 @@ function phoneTile(it) {
 }
 
 const tileMode = () => settings.phoneView !== 'list';
-const phoneItems = (items) => (tileMode()
-  ? h('div', { class: 'm-tiles' }, items.map((it) => phoneTile(it)))
-  : h('div', { class: 'm-items' }, items.map((it) => phoneRow(it))));
 
 /** 一覧の表示（タイル ⇔ リスト）を切り替えるボタン */
 function phoneViewToggle() {
@@ -440,7 +437,7 @@ function phoneItemView({ node: it, path }) {
 
 // ---- Android：［公式サイトを開く］のブラウザの選択（設定・最初の説明・練習で同じ選択肢と説明を使う） ----
 const BROWSER_CHOICES = [ // [値, 名前, 注意書き]
-  ['chrome', 'Chrome で開く（おすすめ）', 'Kagibako の自動入力の動作を確かめているブラウザです。Chrome が入っていないときは、端末の既定のブラウザで開きます。'],
+  ['chrome', 'Chrome で開く（おすすめ）', 'Himekagi の自動入力の動作を確かめているブラウザです。Chrome が入っていないときは、端末の既定のブラウザで開きます。'],
   ['default', '端末の既定のブラウザで開く', 'Chrome 以外のブラウザ（端末に最初から入っているブラウザなど）では、自動入力が正しく動かないことがあります。'],
 ];
 const CHROME_SETUP = 'Chrome では、Chrome の 設定 →「自動入力サービス」→「他のサービスを使用して自動入力」を選び、Chrome を再起動してください。';
@@ -466,8 +463,8 @@ const HELP_AGAIN = 'この説明とログインの練習は、\n☰ →「ヘル
 const TUTORIAL = [
   { ic: 'lock', title: 'データはあなたの手元に', text: 'ID・パスワードは暗号化して、\nあなたが選んだファイルに保存します。\nGoogle ドライブなどに置けば、\nPC 版とも同じファイルを使えます。' },
   { ic: 'add-item', title: '追加と整理', text: '右下の［＋］でアイテムやフォルダを追加します。\n長押しでメニュー、そのまま指を動かすと\nドラッグで移動できます。' },
-  { ic: 'autotype', title: 'ログインで使う', text: 'アイテムを開いて［コピー］。\nまたは「自動入力サービス」にすると、\nログイン欄に「Kagibako で入力」が出ます。', note: 'ブラウザは Chrome をおすすめします。\nほかのブラウザでは、正しく動かないことがあります。', autofill: true },
-  { ic: 'open-site', title: '公式サイトを開くブラウザ', text: 'Kagibako の［公式サイトを開く］で\n使うブラウザを選んでください。\n（あとで 設定 →「自動入力」でも変えられます）', browser: true },
+  { ic: 'autotype', title: 'ログインで使う', text: 'アイテムを開いて［コピー］。\nまたは「自動入力サービス」にすると、\nログイン欄に「Himekagi で入力」が出ます。', note: 'ブラウザは Chrome をおすすめします。\nほかのブラウザでは、正しく動かないことがあります。', autofill: true },
+  { ic: 'open-site', title: '公式サイトを開くブラウザ', text: 'Himekagi の［公式サイトを開く］で\n使うブラウザを選んでください。\n（あとで 設定 →「自動入力」でも変えられます）', browser: true },
   { ic: 'fingerprint', title: 'すぐ開いて、すぐ閉じる', text: '指紋・顔で開けるように、ここで設定できます。\n（あとで 設定 →「安全」でも変えられます）\n使い終わったら右上の［ロック］を押してください。', bio: true },
   { ic: 'warning', title: '大事なこと', text: 'マスターパスワードを忘れると、誰にも開けません。\nファイルのバックアップも、ときどき取っておいてください。', note: HELP_AGAIN, practice: true },
 ];

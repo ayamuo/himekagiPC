@@ -1,6 +1,6 @@
-// Kagibako — ログインの練習（スマホ）
-// 押すボタンを光らせて順に案内し、練習用のアイテムを作って、練習用のログインページで「Kagibako で入力」まで体験してもらう。
-// ・練習用のページは公式サイトにある（どこにも送信しない作り）。Kagibako 自身の画面には自動入力が出ないため、ブラウザで開く
+// Himekagi — ログインの練習（スマホ）
+// 押すボタンを光らせて順に案内し、練習用のアイテムを作って、練習用のログインページで「Himekagi で入力」まで体験してもらう。
+// ・練習用のページは公式サイトにある（どこにも送信しない作り）。Himekagi 自身の画面には自動入力が出ないため、ブラウザで開く
 // ・いつでも［練習をやめる］で抜けられる。ほかの操作も止めない（光らせて案内するだけ）
 import { h, clear, toast } from './ui.js';
 import { icon } from './icons.js';
@@ -9,7 +9,7 @@ import * as host from './host.js';
 import { S, selected, renderDetail, renderTree, save, openOfficialSite, removeNode, setMobileDetail, settings } from './app.js';
 import { browserChoiceBox } from './ui-phone.js';
 
-const PRACTICE_URL = 'https://ayamuo.github.io/kagibako_official/practice-login.html';
+const PRACTICE_URL = 'https://ayamuo.github.io/himekagi_official/practice-login.html';
 const PRACTICE_NAME = 'ログインの練習';
 
 let P = null; // 練習中の状態 { step, itemId, known:Set, timer, box, left }
@@ -30,7 +30,7 @@ const STEPS = [
   { text: '［保存］を押して、ファイルに保存してください。', target: () => q('.topbar button[aria-label="保存"]'), done: () => !S.dirty },
   { id: 'autofill' },
   { id: 'browser' },
-  { key: 'open', text: '［公式サイトを開く］を押すと、ブラウザで練習用のログインページが開きます。ページの ID の欄を押して、「Kagibako で入力」を選んでください。', target: () => q('.m-open'), done: () => P.left },
+  { key: 'open', text: '［公式サイトを開く］を押すと、ブラウザで練習用のログインページが開きます。ページの ID の欄を押して、「Himekagi で入力」を選んでください。', target: () => q('.m-open'), done: () => P.left },
   { id: 'back' },
 ];
 
@@ -60,7 +60,7 @@ function stopPractice() {
 
 function onVisibility() {
   if (!P) return;
-  // ページを開く段でブラウザへ移った（Kagibako が裏に回った）＝練習ページを開いた
+  // ページを開く段でブラウザへ移った（Himekagi が裏に回った）＝練習ページを開いた
   if (document.visibilityState === 'hidden' && STEPS[P.step]?.key === 'open') P.left = true;
   if (document.visibilityState === 'visible') tick();
 }
@@ -138,7 +138,7 @@ function showCard(id) {
       return false;
     };
     clear(P.box,
-      h('p', {}, '次は、ほかのアプリやブラウザに入力できるように、Kagibako を「自動入力サービス」に設定します。'),
+      h('p', {}, '次は、ほかのアプリやブラウザに入力できるように、Himekagi を「自動入力サービス」に設定します。'),
       status,
       h('div', { class: 'coach-row' },
         h('button', { class: 'btn primary', type: 'button', onclick: () => host.call('enableAutofill').catch((e) => toast(e.message)) }, '設定を開く'),
@@ -172,7 +172,7 @@ function showCard(id) {
         h('button', { class: 'btn primary', type: 'button', onclick: () => finish(true) }, '消す'),
         h('button', { class: 'btn', type: 'button', onclick: () => finish(false) }, '残す')));
     const trouble = () => clear(P.box,
-      h('p', {}, '「Kagibako で入力」が出ないときは、次を確かめてください。'),
+      h('p', {}, '「Himekagi で入力」が出ないときは、次を確かめてください。'),
       h('ul', { class: 'small coach-list' },
         h('li', {}, 'Chrome で開いているか（ほかのブラウザでは正しく動かないことがあります。設定 →「自動入力」の「公式サイトを開くブラウザ」で Chrome を選べます）'),
         h('li', {}, 'Chrome の 設定 →「自動入力サービス」→「他のサービスを使用して自動入力」＋ Chrome の再起動'),

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
 /// タスクトレイへしまう・戻すときの動き。

@@ -32,5 +32,5 @@ Thumbs.db
 # 変更の記録の控え（手元だけに置く）
 *.bundle
 
-# Android版は別のリポジトリ（kagibakoPhone）。このフォルダの中に android として置いて使う
+# Android版は別のリポジトリ（himekagiPhone）。このフォルダの中に android として置いて使う
 /android/

@@ -1,8 +1,8 @@
 using System.Text;
 using System.Windows.Automation;
-using static Kagibako.Native;
+using static Himekagi.Native;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
 /// スマート入力：画面の中の ID 欄・パスワード欄を探して、そこへ入力位置（フォーカス）を移す。

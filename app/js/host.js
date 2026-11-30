@@ -1,6 +1,6 @@
 // アプリ本体（PC版 = WebView2 / Android版 = WebView）との通信。ブラウザで開いたときは何もしない。
 const wv = globalThis.chrome?.webview;       // PC版
-const android = globalThis.KagibakoAndroid;  // Android版
+const android = globalThis.HimekagiAndroid;  // Android版
 
 export const platform = wv ? 'desktop' : android ? 'android' : 'web';
 export const isDesktop = platform === 'desktop';
@@ -24,7 +24,7 @@ function onMessage(msg) {
 
 if (wv) wv.addEventListener('message', (ev) => onMessage(ev.data));
 if (android) {
-  window.__kagibakoHostMsg = (json) => {
+  window.__himekagiHostMsg = (json) => {
     try { onMessage(JSON.parse(json)); } catch { /* 不正な応答は無視 */ }
   };
 }

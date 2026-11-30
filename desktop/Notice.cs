@@ -1,11 +1,11 @@
 using System.Drawing;
-using static Kagibako.Native;
+using static Himekagi.Native;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
 /// 入力先のウィンドウ（ブラウザ）の上に、短い案内を数秒だけ出す。
-/// 自動入力のあと Kagibako は最小化しているので、Kagibako の画面に出した案内は見えない。そのための吹き出し。
+/// 自動入力のあと Himekagi は最小化しているので、Himekagi の画面に出した案内は見えない。そのための吹き出し。
 /// 入力位置（フォーカス）は奪わない（WS_EX_NOACTIVATE）。クリックすると消える。
 /// </summary>
 internal sealed class NoticeForm : Form

@@ -3,10 +3,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
-/// PC版のファイルの読み書き。ブラウザ（WebView2）の保存場所は使わず、Kagibako 自身が普通のファイルとして読み書きする。
+/// PC版のファイルの読み書き。ブラウザ（WebView2）の保存場所は使わず、Himekagi 自身が普通のファイルとして読み書きする。
 /// ・端末内データ（設定・最近使ったファイル・端末内の控え・下書き）: data\store\&lt;種類&gt;\&lt;キーのハッシュ&gt;.json
 /// ・.kagi の開く・上書き保存・名前を付けて保存: Windows のファイルの画面と直接の読み書き（一時ファイルを作らない）
 /// 画面側の呼び方は Android 版と同じ（openFile / readUri / writeUri / createFile。uri はファイルのフルパス）
@@ -91,7 +91,7 @@ internal sealed class HostFiles(string dataDir, IWin32Window owner)
         }
     }
 
-    /// <summary>Kagibako の data フォルダの中のファイル：書き終わってから差し替える（途中で落ちても前の内容が残る）</summary>
+    /// <summary>Himekagi の data フォルダの中のファイル：書き終わってから差し替える（途中で落ちても前の内容が残る）</summary>
     private static void WriteReplace(string path, byte[] data)
     {
         var tmp = path + ".writing";
@@ -109,7 +109,7 @@ internal sealed class HostFiles(string dataDir, IWin32Window owner)
         using var dlg = new OpenFileDialog
         {
             Title = "ファイルを開く",
-            Filter = "Kagibako のファイル (*.kagi;*.idm)|*.kagi;*.idm;*.kagi.txt;*.idm.txt|CSV (*.csv)|*.csv|すべてのファイル (*.*)|*.*",
+            Filter = "Himekagi のファイル (*.kagi;*.idm)|*.kagi;*.idm;*.kagi.txt;*.idm.txt|CSV (*.csv)|*.csv|すべてのファイル (*.*)|*.*",
             CheckFileExists = true,
         };
         if (dlg.ShowDialog(owner) != DialogResult.OK) return new { cancelled = true };
@@ -121,7 +121,7 @@ internal sealed class HostFiles(string dataDir, IWin32Window owner)
     public object ReadUri(JsonElement m)
     {
         var path = FullPath(Str(m, "uri"));
-        if (!IsVaultFile(path, allowIdm: true)) throw new InvalidOperationException("Kagibako のファイルではありません");
+        if (!IsVaultFile(path, allowIdm: true)) throw new InvalidOperationException("Himekagi のファイルではありません");
         if (!File.Exists(path)) throw new FileNotFoundException("ファイルが見つかりません（移動・削除されていないか確かめてください）");
         return FileResult(path);
     }
@@ -145,7 +145,7 @@ internal sealed class HostFiles(string dataDir, IWin32Window owner)
         {
             Title = "名前を付けて保存",
             FileName = name,
-            Filter = ext == ".csv" ? "CSV (*.csv)|*.csv" : "Kagibako のファイル (*.kagi)|*.kagi",
+            Filter = ext == ".csv" ? "CSV (*.csv)|*.csv" : "Himekagi のファイル (*.kagi)|*.kagi",
             DefaultExt = ext.TrimStart('.'),
             AddExtension = true,
             OverwritePrompt = true,

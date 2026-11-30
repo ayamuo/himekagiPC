@@ -8,11 +8,11 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>Kagibako</AssemblyName>
-    <RootNamespace>Kagibako</RootNamespace>
+    <AssemblyName>Himekagi</AssemblyName>
+    <RootNamespace>Himekagi</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Product>Kagibako</Product>
+    <Product>Himekagi</Product>
     <Version>0.9.6</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <!-- 配布用：.NET ランタイムを exe に組み込み、別途インストールしなくても動くようにする -->

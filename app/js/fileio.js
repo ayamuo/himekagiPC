@@ -1,5 +1,5 @@
 // ファイルの読み書き
-//   PC版（アプリ）  : Kagibako 本体が Windows のファイルの画面で開き、そのまま上書き保存する（ブラウザの仕組み・一時ファイルは使わない）
+//   PC版（アプリ）  : Himekagi 本体が Windows のファイルの画面で開き、そのまま上書き保存する（ブラウザの仕組み・一時ファイルは使わない）
 //   Android版       : システムのファイル選択画面で開き（Google ドライブ等も可）、そのまま上書き保存できる
 //   Chrome / Edge   : 開いたファイルにそのまま上書き保存できる（File System Access API）
 //   その他のブラウザ: ファイル選択で開き、保存はダウンロード（→クラウドへアップロード）
@@ -10,7 +10,7 @@ import * as host from './host.js';
 const viaHost = host.isAndroid || host.isDesktop;
 export const canHandleFiles = viaHost || (typeof window !== 'undefined' && 'showOpenFilePicker' in window);
 
-const PICK_TYPES = [{ description: 'Kagibako データ', accept: { 'application/octet-stream': ['.kagi', '.idm'] } }];
+const PICK_TYPES = [{ description: 'Himekagi データ', accept: { 'application/octet-stream': ['.kagi', '.idm'] } }];
 const NO_TIMEOUT = 0;
 
 function readAsBytes(file) {
@@ -62,7 +62,7 @@ export async function pickFile() {
     const r = await host.call('openFile', {}, NO_TIMEOUT);
     if (r?.cancelled) return null;
     const f = fromHost(r);
-    // 「最近使ったファイル」には Kagibako のファイルだけを入れる（CSV の取り込みで選んだファイルは入れない）
+    // 「最近使ったファイル」には Himekagi のファイルだけを入れる（CSV の取り込みで選んだファイルは入れない）
     if (/\.(kagi|idm)(\.txt)?$/i.test(r.name || '')) await rememberHandle(f.handle);
     return f;
   }
@@ -142,7 +142,7 @@ export async function saveAs(name, data) {
   if ('showSaveFilePicker' in window) {
     try {
       const ext = name.slice(name.lastIndexOf('.'));
-      const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Kagibako データ', accept: { 'application/octet-stream': [ext] } }] });
+      const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Himekagi データ', accept: { 'application/octet-stream': [ext] } }] });
       await writeHandle(handle, data);
       await rememberHandle(handle);
       return { handle, name: handle.name };

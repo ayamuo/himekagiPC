@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Text;
 using System.Windows.Automation;
-using static Kagibako.Native;
+using static Himekagi.Native;
 
-namespace Kagibako;
+namespace Himekagi;
 
 /// <summary>
 /// ブラウザのアドレスバーから、いま表示しているページの URL を読み取る（偽サイト対策のドメイン照合用）。

@@ -1,4 +1,4 @@
-// Kagibako（鍵箱） — メイン画面
+// Himekagi（ひめかぎ） — メイン画面
 import { h, clear, toast, modal, confirmDialog, passwordPrompt, fmtDateTime, fmtDate, parseDateText, capsWarning, abandonAllModals } from './ui.js';
 import * as M from './model.js';
 import * as L from './legacy.js';
@@ -16,7 +16,7 @@ import * as BC from './brandcheck.js';
 import * as HL from './health.js';
 import { BRANDS, CATEGORIES } from './brands.js';
 import { GUIDE, GUIDE_VERSION, DISCLAIMER, DISCLAIMER_VERSION } from './guide.js';
-import { HOWTO, FAQ, SHORTCUTS, forHost } from './help.js';
+import { HOWTO, FAQ, forHost } from './help.js';
 import { icon } from './icons.js';
 import { guideArt, guidePic } from './guide-art.js';
 import { phoneRow, renderPhoneList, phoneItemView, menuDialog, isPhone, phoneViewToggle, phoneUp, setupPhoneDrag, tutorialDialog, maybeShowTutorial, BROWSER_CHOICES } from './ui-phone.js';
@@ -27,7 +27,7 @@ const APP_VERSION = '0.9.6';
 // スマホ版を Play ストアで公開したら true にする（「このアプリをレビューする」を出し、紹介の URL をストアのページにする）
 const PLAY_STORE_LISTED = false;
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=jp.kagibako';
-const INTRO_URL = 'https://ayamuo.github.io/kagibako_official/'; // ストアで公開するまでの紹介先（公式サイトのスマホアプリのページ）
+const INTRO_URL = 'https://ayamuo.github.io/himekagi_official/'; // ストアで公開するまでの紹介先（公式サイトのスマホアプリのページ）
 const $app = document.getElementById('app');
 // Android版：画面全体で、ボタンや説明の文字を長押しで選べないようにする（app.css の html.android）
 if (host.isAndroid) document.documentElement.classList.add('android');
@@ -133,7 +133,7 @@ function markDirty() {
 //   ・ほかのエラー → どこで何が起きたかと［もう一度読み込む］を出す（showBootError）
 //   ・このファイル自体が読み込めない・返事を待ったまま進まない → js/boot-watch.js の見張りが 15 秒後に知らせる
 let bootStep = 'アプリの読み込み';
-function setBootStep(s) { bootStep = s; window.__kagibakoBootStep = s; }
+function setBootStep(s) { bootStep = s; window.__himekagiBootStep = s; }
 
 async function boot() {
   try {
@@ -162,7 +162,7 @@ function showBootError(e) {
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn', onclick: () => resetMemoFlow() }, 'アプリの設定などを初期化'),
       h('button', { class: 'btn primary', onclick: () => location.reload() }, 'もう一度読み込む')),
-    h('p', { class: 'muted small' }, `何度も起きる場合は、Kagibako を終了してから起動し直してください。それでも直らないときは［アプリの設定などを初期化］を試してください（${MEMO_WHAT}を空にします。${KAGI_UNTOUCHED}）。直らないときは、この画面の「どこで」「内容」を作者に知らせてください。`)));
+    h('p', { class: 'muted small' }, `何度も起きる場合は、Himekagi を終了してから起動し直してください。それでも直らないときは［アプリの設定などを初期化］を試してください（${MEMO_WHAT}を空にします。${KAGI_UNTOUCHED}）。直らないときは、この画面の「どこで」「内容」を作者に知らせてください。`)));
 }
 
 /**
@@ -192,7 +192,7 @@ async function resetMemoFlow() {
   if (v !== 'reset') return;
   let movedTo = null;
   try { movedTo = await store.resetMemo(); } catch (e) {
-    await modal({ title: '初期化できませんでした', body: [h('p', { class: 'info-box' }, KAGI_SAFE), h('p', {}, `アプリの設定などを初期化できませんでした（${errText(e)}）。Kagibako を終了してから、もう一度試してください。`)] });
+    await modal({ title: '初期化できませんでした', body: [h('p', { class: 'info-box' }, KAGI_SAFE), h('p', {}, `アプリの設定などを初期化できませんでした（${errText(e)}）。Himekagi を終了してから、もう一度試してください。`)] });
     return;
   }
   await modal({
@@ -213,14 +213,10 @@ async function bootInner() {
     return;
   }
   if (!window.isSecureContext || !crypto?.subtle) {
-    clear($app, h('div', { class: 'center-card' }, h('h1', {}, 'Kagibako'),
+    clear($app, h('div', { class: 'center-card' }, h('h1', {}, 'Himekagi'),
       h('p', { class: 'error' }, 'このページは安全な接続（https:// または http://localhost）で開いてください。暗号機能が使えません。')));
     return;
   }
-  // PC版・Android版：0.9.3 までは WebView の保存場所に置いていた設定・端末内の控えなどを、一度だけ本体のファイルへ写す
-  // （WebView の保存場所が応えなくても、待ち続けずに進む）
-  setBootStep('前の版のアプリの設定などの引き継ぎ');
-  const migrated = await store.migrateFromBrowserStorage().catch(() => 'failed');
   // アプリの設定などが読めなくても止めない：store が初期値を返し、onMemoProblem で知らせる
   setBootStep('アプリの設定などの読み込み');
   loadSettings(await store.getSetting('settings', {}));
@@ -228,8 +224,6 @@ async function bootInner() {
   if (!settings.deviceName) settings.deviceName = guessDevice();
   applyFontScale();
   setBootStep('起動の準備');
-  if (migrated === 'migrated' && host.isDesktop) toast('前の版の設定と端末内の控えを、Kagibako のフォルダの中（data）へ移しました。「最近使ったファイル」は、一度［ファイルを開く］で開き直してください。', 9000);
-  else if (migrated === 'failed') toast(`前の版のアプリの設定などを引き継げませんでした（次の起動でもう一度試します）。${KAGI_SAFE}`, 9000);
   if (host.isDesktop) {
     // PC版はファイルが最初から手元にあるので、オフライン用の仕組み（Service Worker）は使わない。前の版で登録したものは外す
     navigator.serviceWorker?.getRegistrations?.().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
@@ -328,8 +322,8 @@ function checkAutoLock() {
 }
 
 // ---------------- スタート画面 ----------------
-/** ロゴ（金色の「kagibako」。鍵の形の文字） */
-const brandLogo = (cls = '') => h('img', { src: 'icons/logo.webp', alt: 'Kagibako', width: 960, height: 245, decoding: 'async', class: `brand-logo ${cls}`.trim() });
+/** ロゴ（金色の「himekagi」。鍵の形の文字） */
+const brandLogo = (cls = '') => h('img', { src: 'icons/logo.webp', alt: 'Himekagi', width: 960, height: 245, decoding: 'async', class: `brand-logo ${cls}`.trim() });
 
 async function renderStart() {
   S.screen = 'start';
@@ -340,7 +334,7 @@ async function renderStart() {
       // 紺の帯にロゴと、最初に押すボタンをまとめる
       h('header', { class: 'start-hero' },
         h('h1', {}, brandLogo()),
-        h('p', { class: 'hero-lead' }, '鍵箱 ― PC とスマホで使える、自分専用のパスワード管理'),
+        h('p', { class: 'hero-lead' }, 'ひめかぎ ― PC とスマホで使える、自分専用のパスワード管理'),
         h('div', { class: 'start-actions' },
           h('button', { class: 'btn primary big ib', onclick: openFileFlow }, icon('folder-open'), 'ファイルを開く'),
           h('button', { class: 'btn big ib', onclick: createFlow }, icon('new-file'), '新規作成'))),
@@ -372,7 +366,7 @@ async function renderStart() {
         h('p', {}, `端末名: ${settings.deviceName}　`, h('button', { class: 'link', onclick: () => settingsDialog().then(renderStart) }, '設定'), `　v${APP_VERSION}`)),
       h('section', { class: 'card safety-card' },
         h('h2', { class: 'inline-ic' }, icon('shield'), '偽サイト・詐欺から身を守るために'),
-        h('p', { class: 'small' }, 'メールや SMS のリンクからはログインせず、Kagibako に登録した URL（「公式サイトを開く」）やブックマークから開きましょう。'),
+        h('p', { class: 'small' }, 'メールや SMS のリンクからはログインせず、Himekagi に登録した URL（「公式サイトを開く」）やブックマークから開きましょう。'),
         h('div', { class: 'row wrap' },
           h('button', { class: 'btn', onclick: guideDialog }, '安全ガイドを読む'),
           h('button', { class: 'btn', onclick: () => disclaimerDialog(false) }, '免責事項')))));
@@ -400,7 +394,7 @@ async function offerNameFix(f) {
     body: [h('p', { class: 'pre' }, `「${hd.name}」
 
 PC から受け渡すときに「.txt」が付いたようです（中身はそのままで、問題なく開けます）。
-このままだと、PC に戻したときに Kagibako ではなくメモ帳のファイルとして扱われます。
+このままだと、PC に戻したときに Himekagi ではなくメモ帳のファイルとして扱われます。
 
 名前を「${clean}」に直しますか？`)],
     buttons: [{ label: 'このまま開く', value: null }, { label: `「${clean}」に直す`, value: 'fix', kind: 'primary' }],
@@ -487,7 +481,7 @@ function quickUnlock(entry) {
 
 async function beginUnlock(file, { afterLock = false, presetPassword = null } = {}) {
   const kind = detectKind(file.bytes);
-  if (!kind) { toast('Kagibako のファイル（.kagi）ではないようです'); return; }
+  if (!kind) { toast('Himekagi のファイル（.kagi）ではないようです'); return; }
   file.kind = kind;
   let env = null, pre = null;
   if (kind === 'kagi') {
@@ -928,7 +922,7 @@ function renderMain() {
   }
 }
 
-/** Kagibako に戻ってきたとき、自動入力の「入力先」表示を更新する */
+/** Himekagi に戻ってきたとき、自動入力の「入力先」表示を更新する */
 async function refreshTargetLabels() {
   const labels = document.querySelectorAll('.target-label');
   if (!labels.length || !host.isDesktop) return;
@@ -1327,7 +1321,7 @@ function itemView({ node: it, parent, path }) {
     const shownBrand = chk.official.find((b) => b === chk.titleBrand) || chk.official.find((b) => b.group === chk.titleBrand?.group) || chk.official[0];
     clear(sitePanel,
       h('div', { class: 'site-domain' }, h('span', { class: 'muted small' }, '登録ドメイン '), h('span', { class: 'muted' }, sub), h('strong', {}, reg),
-        shownBrand && chk.level === 'ok' ? h('span', { class: 'chip ok brand-ok', title: 'Kagibako に入っている主要サービスの公式ドメイン一覧と一致しました' }, icon('ok'), ` ${shownBrand.name}の公式ドメイン`)
+        shownBrand && chk.level === 'ok' ? h('span', { class: 'chip ok brand-ok', title: 'Himekagi に入っている主要サービスの公式ドメイン一覧と一致しました' }, icon('ok'), ` ${shownBrand.name}の公式ドメイン`)
           : chk.userVerified ? [h('span', { class: 'chip ok brand-ok', title: 'あなたが公式サイトで確かめて「本物と確認した」ドメインです' }, icon('ok'), ' 自分で確認した公式ドメイン'),
             ro ? null : h('button', { class: 'link small not-this', onclick: () => { unverifyDomain(it, chk.domain); refreshSitePanel(); } }, '取り消す')] : null),
       chk.lookalike ? h('div', { class: 'warn small danger-box' }, icon('warning'), ' 偽ドメインの疑い：', BC.lookalikeText(chk.lookalike),
@@ -2272,7 +2266,7 @@ function menuGroups() {
       '-',
       ['lock', 'ロック', { key: 'Ctrl+L' }],
       ['close', 'ファイルを閉じる'],
-      ...(host.isDesktop ? [['quit', 'Kagibako を終了']] : []),
+      ...(host.isDesktop ? [['quit', 'Himekagi を終了']] : []),
     ]],
     ['edit', '編集', 'E', [
       ['newItem', '新しいアイテム', { disabled: ro, key: 'Ctrl+N' }],
@@ -2329,7 +2323,7 @@ function menuGroups() {
       ['disclaimer', '免責事項'],
       // スマホ版だけ：紹介・レビュー（作業の邪魔をする割り込み表示はせず、ここに置くだけ）
       ...(host.isAndroid ? ['-', ['shareApp', 'このアプリを友達に紹介する'], ...(PLAY_STORE_LISTED ? [['reviewApp', 'このアプリをレビューする']] : [])] : []),
-      ['about', 'Kagibako について'],
+      ['about', 'Himekagi について'],
     ]],
   ];
   if (!isPhone()) return groups;
@@ -2409,8 +2403,8 @@ async function runMenu(k) {
     case 'about': return aboutDialog();
     case 'shareApp':
       return host.call('share', {
-        title: 'Kagibako（鍵箱）',
-        text: `パスワード管理アプリ「Kagibako（鍵箱）」を紹介します。データは暗号化して手元に保存、偽サイトでは自動入力しません。無料・広告なしです。\n${PLAY_STORE_LISTED ? PLAY_STORE_URL : INTRO_URL}`,
+        title: 'Himekagi（ひめかぎ）',
+        text: `パスワード管理アプリ「Himekagi（ひめかぎ）」を紹介します。データは暗号化して手元に保存、偽サイトでは自動入力しません。無料・広告なしです。\n${PLAY_STORE_LISTED ? PLAY_STORE_URL : INTRO_URL}`,
       }).catch((e) => toast(`共有の画面を開けませんでした（${errText(e)}）`, 5000));
     case 'reviewApp':
       return host.call('openStore', {}).catch((e) => toast(`ストアを開けませんでした（${errText(e)}）`, 5000));
@@ -2464,7 +2458,7 @@ async function printDialog() {
       withMemo.checked ? h('td', {}, node.comment) : null));
   }
   const root = h('div', { id: 'print-root' },
-    h('h1', {}, `${S.file?.name || 'Kagibako'}（${new Date().toLocaleDateString('ja-JP')} 印刷）`),
+    h('h1', {}, `${S.file?.name || 'Himekagi'}（${new Date().toLocaleDateString('ja-JP')} 印刷）`),
     h('table', { class: 'print-table' },
       h('thead', {}, h('tr', {}, ['フォルダ', 'タイトル', 'ID', 'パスワード', 'その他', 'URL', '有効期限', withMemo.checked ? 'メモ' : null].filter(Boolean).map((t) => h('th', {}, t)))),
       h('tbody', {}, rows)));
@@ -2835,7 +2829,7 @@ async function settingsDialog() {
         section('自動入力（ブラウザなどへの入力）',
           field('ホットキー', hotkey, '入力したい画面でこのキーを押すと、アイテムを選んで入力できます'),
           field('入力のしかた', via),
-          checkRow(minimize, '入力するときに Kagibako を最小化する', 'オフなら、ブラウザの後ろに回るだけです')),
+          checkRow(minimize, '入力するときに Himekagi を最小化する', 'オフなら、ブラウザの後ろに回るだけです')),
         section('入力の手順',
           field('いつもの入力手順', tmpl, '例: {USER}{TAB}{PASS}{ENTER}（各アイテムで変えることもできます）'),
           h('div', { class: 'row wrap' },
@@ -2874,7 +2868,7 @@ async function settingsDialog() {
       section('ウィンドウ',
         checkRow(topMost, '常に手前に表示する'),
         checkRow(toTray, '最小化したらタスクトレイ（時計の横）にしまう', 'タスクバーには出さず、トレイのアイコンのクリックで戻ります'),
-        checkRow(tray, '× で閉じたらタスクトレイにしまう', '終了は、トレイのアイコンを右クリック →「終了」か、メニューの「ファイル → Kagibako を終了」')),
+        checkRow(tray, '× で閉じたらタスクトレイにしまう', '終了は、トレイのアイコンを右クリック →「終了」か、メニューの「ファイル → Himekagi を終了」')),
       section('ブラウザ',
         field('「公式サイトを開く」で使うブラウザ', browserPath, '空欄なら、いつものブラウザで開きます')),
     ]] : null,
@@ -3010,7 +3004,7 @@ async function verifyDomainDialog(it, domain, { lookalike = null, brand = null }
         h('tr', {}, h('th', {}, '確認するドメイン'), h('td', {}, h('strong', { class: 'danger-text' }, reg))),
         similarTo ? h('tr', {}, h('th', {}, `「${similarTo.name}」の公式`), h('td', {}, official.map((d) => h('strong', { class: 'chip ok' }, d)))) : null),
       h('p', {}, lookalike
-        ? `Kagibako は、このドメインを「${similarTo.name}」に似せた偽ドメインかもしれないと判断しました。名前が似ているだけの別の会社（例：北海道電力の hepco と東京電力の tepco）なら問題ありません。`
+        ? `Himekagi は、このドメインを「${similarTo.name}」に似せた偽ドメインかもしれないと判断しました。名前が似ているだけの別の会社（例：北海道電力の hepco と東京電力の tepco）なら問題ありません。`
         : `タイトルのサービス（${similarTo?.name || ''}）の公式ドメイン一覧にないドメインです。同じ会社が別のドメインを使っていることもあります。`),
       h('div', { class: 'warn small' }, h('strong', {}, '確認のしかた'),
         h('ul', {},
@@ -3048,7 +3042,7 @@ async function phishingDialog(it, targetHost, allowed) {
   const sameService = !la && itemBrand && BC.isGroupDomain(itemBrand, targetHost);
   let note = null;
   if (la) note = h('p', { class: 'warn danger-box' }, icon('warning'), ' ', BC.lookalikeText(la), ' 偽サイトの可能性が高いため、このドメインは許可できません。');
-  else if (sameService) note = h('p', { class: 'info-box small' }, `このページは「${itemBrand.name}」の公式ドメインです（Kagibako の主要サービス一覧と一致）。ログインに別のドメインを使うサービスなので、許可して問題ありません。`);
+  else if (sameService) note = h('p', { class: 'info-box small' }, `このページは「${itemBrand.name}」の公式ドメインです（Himekagi の主要サービス一覧と一致）。ログインに別のドメインを使うサービスなので、許可して問題ありません。`);
   else if (officials.length) note = h('p', { class: 'info-box small' }, `このページは「${officials[0].name}」の公式ドメインです。「${it.name}」とは別のサービスです。`);
   return modal({
     title: '⚠ 偽サイトの可能性があります — 入力を止めました',
@@ -3087,7 +3081,7 @@ function insecureHttpDialog(it, targetHost) {
     body: [h('p', { class: 'pre' }, `入力先のページ（http://${targetHost || '?'}）は暗号化されていません。
 「${it.name}」は https（暗号化あり）で登録されているため、入力しません。
 
-本物のサイトでも、通信の途中で書き換えられていると ID・パスワードを盗まれます。Kagibako の「公式サイトを開く」から開き直してください。`)],
+本物のサイトでも、通信の途中で書き換えられていると ID・パスワードを盗まれます。Himekagi の「公式サイトを開く」から開き直してください。`)],
     buttons: [{ label: '閉じる', value: null, kind: 'primary' }],
   });
 }
@@ -3155,16 +3149,16 @@ async function autoTypeItem(it, { useHotkeyTarget, template = null }) {
     toast(`「${r.title || '入力先'}」に入力しました`);
   } catch (e) {
     const msg = errText(e);
-    // 2段階のログイン画面の1画面目：エラーではなく案内。Kagibako は最小化しているので、ブラウザの上に吹き出しで出す
+    // 2段階のログイン画面の1画面目：エラーではなく案内。Himekagi は最小化しているので、ブラウザの上に吹き出しで出す
     if (msg.startsWith('ID_ONLY_PAGE:')) {
-      const text = 'Kagibako：ID を入力しました。「次へ」などで進み、パスワードの画面でもう一度「自動入力」（またはホットキー）を押してください。';
+      const text = 'Himekagi：ID を入力しました。「次へ」などで進み、パスワードの画面でもう一度「自動入力」（またはホットキー）を押してください。';
       host.call('notice', { text, which, ms: 9000 }).catch(() => {});
       toast(text, 8000);
       return;
     }
-    // それ以外は入力を止めた理由を読んでもらう必要があるので、最小化した Kagibako を前に出してから表示する
+    // それ以外は入力を止めた理由を読んでもらう必要があるので、最小化した Himekagi を前に出してから表示する
     if (host.isDesktop) {
-      host.call('notice', { text: 'Kagibako：自動入力を止めました。理由は Kagibako の画面に表示しています。', which, ms: 5000, warn: true }).catch(() => {});
+      host.call('notice', { text: 'Himekagi：自動入力を止めました。理由は Himekagi の画面に表示しています。', which, ms: 5000, warn: true }).catch(() => {});
       await host.call('show').catch(() => {});
     }
     if (msg.startsWith('INSECURE_HTTP:')) {
@@ -3498,11 +3492,11 @@ async function browserProbeDialog() {
     clear(out, h('p', { class: 'muted small' }, '調べています…'));
     let r;
     try { r = await host.call('probeBrowser', {}, 20000); } catch (e) { clear(out, h('p', { class: 'error' }, errText(e))); return; }
-    if (!r.ok) { clear(out, h('p', { class: 'warn' }, 'テストするウィンドウがありません。ブラウザの画面を一度クリックしてから、Kagibako に戻って押してください。')); return; }
+    if (!r.ok) { clear(out, h('p', { class: 'warn' }, 'テストするウィンドウがありません。ブラウザの画面を一度クリックしてから、Himekagi に戻って押してください。')); return; }
     const verdict = !r.isBrowser ? ['ok-none', 'ブラウザではないと判定しました（照合せずに入力します）']
       : r.url ? ['ok', '✔ アドレスバーを読み取れました（ドメインを照合して入力します）']
         : ['ng', '✖ ブラウザですが、アドレスバーを読み取れませんでした（入力の前に確認画面が出ます）'];
-    report = ['Kagibako ブラウザ読み取りテスト v' + APP_VERSION,
+    report = ['Himekagi ブラウザ読み取りテスト v' + APP_VERSION,
       '判定: ' + verdict[1], 'ブラウザ: ' + (r.browser || '-'), '製品名: ' + (r.product || '-'), 'プロセス: ' + r.process,
       'ウィンドウクラス: ' + r.windowClass, '全画面: ' + (r.fullscreen ? 'はい' : 'いいえ'), 'ドメイン: ' + (D.hostOf(r.url) || '-'),
       'ページ領域の数: ' + r.documents, 'ページの外の入力欄:',
@@ -3522,7 +3516,7 @@ async function browserProbeDialog() {
     wide: true,
     body: [h('ol', { class: 'small' },
       h('li', {}, '調べたいブラウザで、どこかのページ（例: https://example.com）を開きます。'),
-      h('li', {}, 'そのブラウザの画面を一度クリックしてから、Kagibako に戻ります。'),
+      h('li', {}, 'そのブラウザの画面を一度クリックしてから、Himekagi に戻ります。'),
       h('li', {}, '［テストする］を押すと、自動入力のときと同じ方法でアドレスバーを読み取れるか調べます。')),
       out,
       h('div', { class: 'row wrap' },
@@ -3563,7 +3557,7 @@ async function urlAuditDialog() {
       h('h3', {}, `${title}（${rows.length}件）`), desc ? h('p', { class: 'muted small' }, desc) : null,
       h('ul', { class: 'plain-list' }, rows.map((r) => h('li', {}, render(r))))) : null);
     clear(body,
-      h('p', { class: 'small' }, `Kagibako に入っている主要サービス（${BC.BRAND_COUNT} 件）の公式ドメインと照らし合わせました。一覧に無いサービスは「分からない」として扱います。データは外部へ送っていません。`, ' ', h('button', { class: 'link small', onclick: officialListDialog }, '一覧を見る')),
+      h('p', { class: 'small' }, `Himekagi に入っている主要サービス（${BC.BRAND_COUNT} 件）の公式ドメインと照らし合わせました。一覧に無いサービスは「分からない」として扱います。データは外部へ送っていません。`, ' ', h('button', { class: 'link small', onclick: officialListDialog }, '一覧を見る')),
       h('div', { class: 'audit-summary' },
         h('span', { class: 'chip danger-chip' }, `危険 ${a.danger.length}`), h('span', { class: 'chip warn-chip' }, `要確認 ${a.warn.length}`),
         h('span', { class: 'chip' }, `URL 未登録 ${a.suggest.length + a.nourl.length}`), h('span', { class: 'chip ok' }, `公式と確認 ${a.ok.length}`),
@@ -3641,7 +3635,7 @@ async function passwordCheckDialog() {
         h('span', { class: 'chip ok' }, `問題なし ${r.okCount} 件`)),
       !r.reused.length && !weak.length ? h('p', { class: 'info-box small' }, icon('ok'), ' 使い回しや弱いパスワードは見つかりませんでした。') : null,
       r.reused.length || weak.length ? h('div', { class: 'info-box small' },
-        h('strong', {}, '直し方：'), richText('そのサイトにログインして「パスワードの変更」を開き、Kagibako のアイテムのパスワード欄の {i:generate}（パスワードを作る）で新しいパスワードを作って入れます。'),
+        h('strong', {}, '直し方：'), richText('そのサイトにログインして「パスワードの変更」を開き、Himekagi のアイテムのパスワード欄の {i:generate}（パスワードを作る）で新しいパスワードを作って入れます。'),
         h('br'), 'メール・銀行・カード・通販など、乗っ取られると困るものから先に直してください。') : null,
       r.reused.length ? h('section', { class: 'audit-sec danger' },
         h('h3', {}, icon('warning'), ` 使い回し（${r.reused.length} 組・${r.reusedItems} 件）`),
@@ -3726,22 +3720,22 @@ async function officialListDialog() {
 
 function aboutDialog() {
   return modal({
-    title: 'Kagibako について',
+    title: 'Himekagi について',
     body: [h('div', { class: 'about-band' }, brandLogo('about-logo')),
-      h('p', {}, h('strong', {}, 'Kagibako（鍵箱）'), ` バージョン ${APP_VERSION}`),
+      h('p', {}, h('strong', {}, 'Himekagi（ひめかぎ）'), ` バージョン ${APP_VERSION}`),
       h('p', { class: 'small' }, '自分専用のパスワード管理です。データは .kagi ファイル（Argon2id + AES-256-GCM）に暗号化して保存し、外部へ送信しません。'),
       h('p', { class: 'muted small' }, '.idm 形式のファイルは、読み込んで .kagi 形式に移すことができます。'),
       h('p', { class: 'muted small' }, `この端末の名前: ${settings.deviceName}`),
-      h('p', { class: 'small' }, '© 2026 ayamuo　Kagibako ライセンス（無料で使用・改変・再配布できます。販売・有料での配布は禁止です。無保証で、作者はサポートや損害の責任を負いません）'),
+      h('p', { class: 'small' }, '© 2026 ayamuo　Himekagi ライセンス（無料で使用・改変・再配布できます。販売・有料での配布は禁止です。無保証で、作者はサポートや損害の責任を負いません）'),
       h('p', { class: 'muted small' }, `同梱しているソフトウェア・データ：hash-wasm（MIT）、Public Suffix List（MPL 2.0）、SecLists のよく使われるパスワードの一覧（MIT）、${host.isAndroid ? 'AndroidX Webkit・Kotlin 標準ライブラリ・Material Icons の通知の絵（Apache 2.0）' : 'Microsoft WebView2 SDK（BSD 3-Clause）、.NET ランタイム（MIT）'}`)],
     buttons: [{ label: 'ライセンスの全文', value: 'licenses' }, { label: '閉じる', value: null, kind: 'primary' }],
   }).then((v) => (v === 'licenses' ? licensesDialog() : undefined));
 }
 
-/** ライセンスの全文（Kagibako 本体と、同梱しているソフトウェア） */
+/** ライセンスの全文（Himekagi 本体と、同梱しているソフトウェア） */
 async function licensesDialog() {
   const LIST = [
-    ['Kagibako-LICENSE.txt', 'Kagibako（Kagibako ライセンス）'],
+    ['Himekagi-LICENSE.txt', 'Himekagi（Himekagi ライセンス）'],
     ['hash-wasm-MIT.txt', 'hash-wasm（MIT）'],
     ['MPL-2.0.txt', 'Public Suffix List（MPL 2.0）'],
     ['SecLists-MIT.txt', 'SecLists のよく使われるパスワードの一覧（MIT）'],
@@ -3774,10 +3768,10 @@ async function disclaimerDialog(requireAgree) {
 }
 
 // デスクトップ版（WebView2）がウィンドウを閉じる前に未保存の変更を確認するため
-window.__kagibakoIsDirty = () => !!S.dirty;
+window.__himekagiIsDirty = () => !!S.dirty;
 
 // PC版：閉じるときの自動保存。保存を始めたら true を返し、終わったら closeReady で結果を知らせる
-window.__kagibakoAutoSaveOnClose = () => {
+window.__himekagiAutoSaveOnClose = () => {
   if (!settings.autoSaveOnClose || !S.dirty || S.screen !== 'main' || !S.file?.handle) return false;
   (async () => {
     try { await save(); } catch { /* save 内で表示済み */ }
@@ -3787,10 +3781,10 @@ window.__kagibakoAutoSaveOnClose = () => {
 };
 
 // PC版：Windows のシャットダウン時。未保存の変更は暗号化して一時保存（次回ロック解除後に復元を案内）
-window.__kagibakoEmergencyLock = () => { if (S.screen === 'main') lock(); return true; };
+window.__himekagiEmergencyLock = () => { if (S.screen === 'main') lock(); return true; };
 
 // Android版の「戻る」ボタン：ダイアログを閉じる → 詳細から一覧へ戻る。処理したら true
-window.__kagibakoBack = () => {
+window.__himekagiBack = () => {
   const closeBtn = document.querySelector('.overlay .modal-head .icon-btn');
   if (closeBtn) { closeBtn.click(); return true; }
   if (document.querySelector('.overlay')) return true; // 閉じられないダイアログ（同意待ちなど）
@@ -3843,8 +3837,8 @@ async function autofillCard({ where = 'settings' } = {}) {
   const card = h('section', { class: `card${st.enabled ? '' : ' safety-card'}` },
     h('h2', { class: 'inline-ic' }, icon('key'), '他のアプリへの自動入力'),
     st.enabled
-      ? h('p', { class: 'small' }, '有効です。ログイン欄をタップすると「Kagibako で入力」が表示されます。ブラウザは Chrome をおすすめします。Chrome では、Chrome 側の設定で「他のサービスを使用して自動入力」を選ぶ必要があります（使い方 →「ブラウザやアプリでログインする」）。ほかのブラウザでは、正しく動かないことがあります。')
-      : [h('p', { class: 'small' }, 'Kagibako を「自動入力サービス」に設定すると、ヤフーなどのアプリやブラウザのログイン欄に、ボタン一つで ID・パスワードを入力できます。'),
+      ? h('p', { class: 'small' }, '有効です。ログイン欄をタップすると「Himekagi で入力」が表示されます。ブラウザは Chrome をおすすめします。Chrome では、Chrome 側の設定で「他のサービスを使用して自動入力」を選ぶ必要があります（使い方 →「ブラウザやアプリでログインする」）。ほかのブラウザでは、正しく動かないことがあります。')
+      : [h('p', { class: 'small' }, 'Himekagi を「自動入力サービス」に設定すると、ヤフーなどのアプリやブラウザのログイン欄に、ボタン一つで ID・パスワードを入力できます。'),
         h('button', { class: 'btn primary', onclick: () => host.call('enableAutofill').catch((e) => toast(e.message)) }, '自動入力サービスに設定する')],
     where === 'settings' ? h('label', { class: 'check' }, autoPick, 'そのサイト（アプリ）に合うアイテムが1つだけなら、選ぶ画面を出さずにすぐ入力する（この端末にファイルが2つ以上あるときは、取り違えを防ぐため、いつも選ぶ画面を出します）') : null,
     h('p', { class: 'muted small' }, '自動入力には、この端末で最後に開いた（保存した）版のデータを使います。'),
@@ -3854,7 +3848,7 @@ async function autofillCard({ where = 'settings' } = {}) {
 
 // 開発時（localhost）の動作確認用フック：ファイル選択ダイアログを使わずにバイト列を開く
 if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-  window.__kagibakoTest = { open: (name, bytes, handle = null) => beginUnlock({ name, bytes, handle, lastModified: Date.now() }), quickUnlock: (entry) => quickUnlock(entry), openLastFile: () => openLastFile() };
+  window.__himekagiTest = { open: (name, bytes, handle = null) => beginUnlock({ name, bytes, handle, lastModified: Date.now() }), quickUnlock: (entry) => quickUnlock(entry), openLastFile: () => openLastFile() };
 }
 
 // スマホの画面（ui-phone.js）・PC の画面（ui-pc.js）から使う

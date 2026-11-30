@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 245" width="960" height="245">
+<defs><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="260"><stop offset="0" stop-color="#f8e29a"/><stop offset=".5" stop-color="#dcb457"/><stop offset="1" stop-color="#a87822"/></linearGradient></defs>
+<!-- himekagi：最後の i は鍵の形（輪・軸・歯）。書体は使わず線で描いている -->
+<g transform="translate(16 6) scale(.885)" fill="none" stroke="url(#gold)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 26V190M14 134Q14 92 56 92T98 134V190"/>
+<path d="M158 92V190M158 44V45"/>
+<path d="M218 92V190M218 130Q218 92 254 92T290 130V190M290 130Q290 92 326 92T362 130V190"/>
+<path d="M420 141H514A47 49 0 1 0 499 177"/>
+<path d="M574 26V190M644 94L576 152M600 134L648 190"/>
+<path d="M800 92V190M800 141A47 49 0 1 0 706 141A47 49 0 1 0 800 141"/>
+<path d="M954 92V202Q954 244 908 244Q876 244 865 222M954 141A47 49 0 1 0 860 141A47 49 0 1 0 954 141"/>
+<circle cx="1022" cy="42" r="22" stroke-width="20"/><path d="M1022 72V190" stroke-width="24"/><path d="M1022 150H1046M1022 186H1050" stroke-width="20"/>
+</g>
+</svg>

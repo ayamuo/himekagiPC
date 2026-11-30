@@ -241,7 +241,6 @@ input.expired { border-color: var(--danger); color: var(--danger); }
 .node .label .sub { display: block; }
 .node:hover { background: var(--accent-soft); }
 .node.sel:hover { background: var(--sel); }
-.caret { font: inherit; background: none; border: 0; color: var(--muted); width: 1.4rem; cursor: pointer; padding: 0; }
 .detail { min-width: 0; padding: 1rem; }
 .pane { max-width: 820px; }
 .crumbs { margin-bottom: .25rem; }
@@ -396,8 +395,6 @@ body { font-size: .9375rem; }
 .side-tools .row > .search { flex: 1; }
 .icon-btn.on { background: var(--warn-bg); }
 .layout.readonly .detail input:not([type=checkbox]), .layout.readonly .detail textarea { background: transparent; border-style: dashed; }
-.menu-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .25rem 1.25rem; }
-.menu-groups h3 { margin: .6rem 0 .2rem; font-size: .85rem; color: var(--muted); }
 .settings-sec { border-top: 1px solid var(--line); padding-top: .25rem; margin-top: .5rem; }
 .settings-sec:first-child { border-top: 0; margin-top: 0; }
 .token-palette { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; }
@@ -411,12 +408,10 @@ body { font-size: .9375rem; }
   .print-table th, .print-table td { border: 1px solid #888; padding: 2px 4px; vertical-align: top; white-space: pre-wrap; word-break: break-all; }
   .print-table th { background: #eee; }
 }
-.menu-groups .menu { align-content: start; align-self: start; }
 
 input.soon { border-color: #b7791f; color: #b7791f; }
 .btn.small.on { border-color: var(--accent); background: var(--accent-soft); }
 .check.nowrap { white-space: nowrap; margin: 0 0 0 .5rem; }
-.frow.dates .row > input { flex: 1; }
 /* 日付の欄（YYYY/MM/DD の文字の欄＋［選ぶ］。カレンダーは見えない日付の欄で出す） */
 .date-field { position: relative; display: flex; align-items: center; gap: .3rem; min-width: 0; flex: 1; }
 .date-field .date-text { flex: 1; min-width: 0; width: 7.5em; }
@@ -439,7 +434,6 @@ body.compact { font-size: .8125rem; line-height: 1.4; }
 .compact .side-tools { padding: .4rem; gap: .35rem; }
 .compact .tree ul { padding-left: .8rem; }
 .compact .node .label { padding: .15rem .3rem; }
-.compact .caret { width: 1.1rem; }
 .compact .detail { padding: .6rem .8rem; }
 .compact .pane { max-width: 680px; }
 .compact .field { margin: .3rem 0; }
@@ -502,8 +496,6 @@ body.compact { font-size: .8125rem; line-height: 1.4; }
 
 /* パスワード生成・色分け */
 .gen-out { font-family: var(--mono); font-size: 1.3rem; letter-spacing: .05em; line-height: 1.5; padding: .5rem .7rem; min-height: 2.8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); word-break: break-all; user-select: all; }
-.gen-sub { justify-content: space-between; flex-wrap: wrap; margin: .3rem 0 .2rem; }
-.gen-sub .meter { margin: 0; }
 .len-row { flex-wrap: wrap; }
 .len-row .len-input { width: 4.8rem; flex: none; text-align: center; font-size: 1.05rem; font-family: var(--mono); }
 .btn.spin { min-width: 2.2rem; font-size: .9rem; user-select: none; touch-action: manipulation; }
@@ -637,7 +629,6 @@ select { cursor: pointer; }
 .tree ul.tl li::after { content: ""; position: absolute; left: var(--tl-x); top: calc(var(--row-h) / 2); width: calc(var(--tl-stub) - var(--tl-x) - 1px); border-top: 1px dotted var(--tree-line); }
 .tree ul.tl .node { height: var(--row-h); margin: 0; border-radius: 3px; }
 .tree ul.tl .node .label { padding: 0 .3rem; line-height: var(--row-h); }
-.tree ul.tl .caret { display: none; }
 .ticon { margin-right: .3em; }
 /* [＋]／[－] の四角（点線の交わる所） */
 .tree ul.tl .expander {
@@ -686,8 +677,6 @@ select { cursor: pointer; }
 /* ---- タイトルを1行に・閲覧のみとロックの見分け・生成画面の大きさを固定 ---- */
 .title-row .title-input { font-size: 1.05rem; }
 .compact .title-row .title-input { font-size: .95rem; }
-.btn.edit-lock { font-weight: 500; }
-.btn.edit-lock.on { background: var(--warn-bg); border-color: var(--warn-line); color: var(--text); font-weight: 700; }
 .btn.lock-btn { font-weight: 600; }
 /* 生成したパスワードの欄は2行ぶんの高さに固定（長いときは欄の中でスクロール）。文字数を変えても画面の大きさが変わらない */
 .gen-out { font-size: 1.2rem; height: calc(2 * 1.5em + 1rem + 2px); min-height: 0; overflow-y: auto; }
@@ -728,12 +717,6 @@ select { cursor: pointer; }
 .m-name { font-size: 1.02rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-sub { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-chev { color: var(--muted); font-size: 1.4rem; flex: none; }
-.m-sec { margin: 0 0 .3rem; }
-.m-sec-head { display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--line); }
-.m-sec-toggle { flex: 1; display: flex; align-items: center; gap: .45rem; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; padding: .6rem .8rem; text-align: left; cursor: pointer; min-height: 2.8rem; }
-.m-sec-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-caret { color: var(--muted); width: 1em; }
-.m-count { font-size: .78rem; font-weight: 500; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 0 .5rem; }
 .m-sec-more { font: inherit; font-size: 1.2rem; color: var(--muted); background: none; border: 0; padding: .4rem .9rem; cursor: pointer; min-height: 2.8rem; }
 .fab { position: fixed; right: 1.1rem; bottom: calc(1.2rem + env(safe-area-inset-bottom)); width: 3.6rem; height: 3.6rem; border-radius: 50%; background: linear-gradient(180deg, var(--accent-fill), var(--accent-fill-2)); color: var(--accent-text); font-size: 2rem; line-height: 1; border: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); z-index: 20; cursor: pointer; }
 body.detail-open .fab { display: none; }
@@ -752,7 +735,7 @@ body.detail-open .fab { display: none; }
 .m-edit { width: 100%; margin-top: 1rem; min-height: 2.8rem; }
 .m-editbar { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 3; background: var(--bg); padding: .4rem .2rem; border-bottom: 1px solid var(--line); margin-bottom: .4rem; }
 
-/* ================= アイコン（app/js/icons.js。元の絵は docs/kagibako-icons-color） ================= */
+/* ================= アイコン（app/js/icons.js。元の絵は docs/himekagi-icons-color） ================= */
 /* 色は背景との差（コントラスト）が 4:1 以上になるよう、ライトとダークで別に決める */
 :root {
   --ic-blue: #3377C5; --ic-teal: #13837A; --ic-amber: #9A6C1B; --ic-violet: #8565C5; --ic-red: #BF535D; --ic-slate: #67778B;
@@ -893,9 +876,8 @@ body.detail-open .fab { display: none; }
 /* 一覧（左の列）は、中身の最小幅に引っ張られずに画面の幅まで縮める（狭い画面で右側が見切れていたため） */
 .phone .layout, .phone .layout.custom-side, .phone .compact .layout { grid-template-columns: minmax(0, 1fr); }
 .phone .sidebar, .phone .tree, .phone .detail { min-width: 0; max-width: 100%; }
-.phone .m-sec-head, .phone .m-tiles, .phone .m-items { min-width: 0; }
+.phone .m-tiles, .phone .m-items { min-width: 0; }
 .phone .m-tiles { grid-template-columns: repeat(auto-fill, minmax(min(88px, 28vw), 1fr)); }
-.phone .m-sec-toggle { min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .phone .side-tools, .phone .side-tools .row { min-width: 0; max-width: 100%; }
 
 /* ---- スマホ：フォルダに入る形の一覧 ---- */

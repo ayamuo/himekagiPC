@@ -1,4 +1,4 @@
-// Kagibako — PC の画面だけで使う操作（マウス・キーボード）
+// Himekagi — PC の画面だけで使う操作（マウス・キーボード）
 // メニューバー・右クリックメニュー・ツリーのドラッグ移動・ツリーの幅・キー操作。スマホの画面では使わない
 import { h, modal } from './ui.js';
 import * as M from './model.js';
@@ -12,7 +12,7 @@ import {
 } from './app.js';
 
 // ---- ツリーのドラッグ＆ドロップで移動（PC のマウス操作。スマホは一覧の長押しドラッグ（ui-phone.js）か「移動先…」で） ----
-const DRAG_TYPE = 'application/x-kagibako-node'; // 他のアプリへ文字として落ちないよう、独自の種類だけで運ぶ
+const DRAG_TYPE = 'application/x-himekagi-node'; // 他のアプリへ文字として落ちないよう、独自の種類だけで運ぶ
 let treeDrag = null; // { id, target: { targetId, pos }, openId, openAt }
 const treeDraggable = () => !settings.readOnly && !S.search.trim();
 

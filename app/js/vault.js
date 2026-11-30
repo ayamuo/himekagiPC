@@ -1,4 +1,4 @@
-// Kagibako のファイル形式 .kagi
+// Himekagi のファイル形式 .kagi
 //   鍵導出 : Argon2id（既定 64MiB / 3回 / 並列1, RFC 9106 推奨値）→ 256bit 鍵
 //   暗号化 : AES-256-GCM（改ざん検知付き）。IV は保存のたびに乱数 96bit
 //   ヘッダ : 版番号・保存日時・端末名・系譜(lineage) を平文で持ち、AAD として認証する
@@ -67,10 +67,6 @@ export async function deriveSession(password, kdf = null) {
   } finally {
     raw.fill(0);
   }
-}
-
-export function isVaultText(text) {
-  return /^\s*\{/.test(text) && text.includes('"KAGI"');
 }
 
 export function parseEnvelope(text) {
