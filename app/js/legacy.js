@@ -20,8 +20,20 @@ export class WrongPasswordError extends Error {
   constructor(msg = 'パスワードが違います') { super(msg); this.name = 'WrongPasswordError'; }
 }
 
-export function looksLikeLegacy(bytes) {
-  return bytes.length >= 64 && bytes.length % 8 === 0 && !(bytes[0] === 0x7b /* { */);
+// ほかの形式のファイルの先頭（zip・PDF・PNG・JPEG・GIF・gzip・7z・RAR・RIFF・古い Office）
+const OTHER_FORMATS = [[0x50, 0x4b, 0x03, 0x04], [0x50, 0x4b, 0x05, 0x06], [0x25, 0x50, 0x44, 0x46], [0x89, 0x50, 0x4e, 0x47], [0xff, 0xd8, 0xff],
+  [0x47, 0x49, 0x46, 0x38], [0x1f, 0x8b, 0x08], [0x37, 0x7a, 0xbc, 0xaf], [0x52, 0x61, 0x72, 0x21], [0x52, 0x49, 0x46, 0x46], [0xd0, 0xcf, 0x11, 0xe0]];
+
+/**
+ * .idm（暗号）らしいか。暗号なので中身では確かめられず、大きさが8の倍数かで見る。
+ * 名前が .idm でないときは、ほかの形式の先頭や、文字だけのファイル（CSV など）を断る（zip などで、パスワードを聞いてしまわないように）
+ */
+export function looksLikeLegacy(bytes, name = '') {
+  if (!(bytes.length >= 64 && bytes.length % 8 === 0 && bytes[0] !== 0x7b /* { */)) return false;
+  if (/\.idm(\.txt)?$/i.test(name)) return true;
+  if (OTHER_FORMATS.some((m) => m.every((b, i) => bytes[i] === b))) return false;
+  // 文字だけ（改行・タブ以外の制御文字が無い）なら暗号ではない。暗号なら、先頭64バイトにほぼ必ず制御文字が入る
+  return bytes.subarray(0, 64).some((b) => b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d);
 }
 
 /** パスワード → 56バイト鍵 */
@@ -124,7 +136,8 @@ function convertFolder(node) {
 export function legacyXmlToVault(xml) {
   const doc = parseXml(xml);
   const root = doc.children.find((c) => c.name === 'idmData');
-  if (!root) throw new Error('.idm のデータが見つかりません');
+  // 印（code）で、「壊れた XML」と「形の違う XML（RSS など）」を分ける。XML から読み込むときの文は、呼ぶ側で選ぶ
+  if (!root) throw Object.assign(new Error('.idm のデータが見つかりません'), { code: 'NOT_IDM_XML' });
   const v = newVault();
   const profileKeys = new Set(PROFILE_FIELDS.map(([k]) => k));
   v.extraTopXml = [];

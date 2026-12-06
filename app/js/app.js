@@ -23,7 +23,7 @@ import { phoneRow, renderPhoneList, phoneItemView, menuDialog, isPhone, phoneVie
 import { startPractice } from './practice.js';
 import { closeDropdown, setupTreeDnD, menuBar, treeContextMenu, applyLayoutSettings, splitter, shortcutsDialog, treeArrowKeys, treeDraggable } from './ui-pc.js';
 
-const APP_VERSION = '0.9.7';
+const APP_VERSION = '0.9.8';
 // スマホ版を Play ストアで公開したら true にする（「このアプリをレビューする」を出し、紹介の URL をストアのページにする）
 const PLAY_STORE_LISTED = false;
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=jp.kagibako';
@@ -325,6 +325,14 @@ function checkAutoLock() {
 /** ロゴ（金色の「himekagi」。鍵の形の文字） */
 const brandLogo = (cls = '') => h('img', { src: 'icons/logo.webp', alt: 'Himekagi', width: 960, height: 245, decoding: 'async', class: `brand-logo ${cls}`.trim() });
 
+/** 最初の画面の、見出しを押すと開く欄（最初は閉じて、件数だけ見せる）。「一覧から外す」で描き直しても、開いたままにする */
+const startFoldOpen = new Set();
+function startFold(title, count, ...body) {
+  const d = h('details', { class: 'card start-fold', open: startFoldOpen.has(title), ontoggle: () => (d.open ? startFoldOpen.add(title) : startFoldOpen.delete(title)) },
+    h('summary', {}, h('h2', {}, title), h('span', { class: 'muted small' }, `${count} 件`)), ...body);
+  return d;
+}
+
 async function renderStart() {
   S.screen = 'start';
   const recent = await fio.recentHandles().catch(() => []);
@@ -337,14 +345,15 @@ async function renderStart() {
         h('p', { class: 'hero-lead' }, 'ひめかぎ ― PC とスマホで使える、自分専用のパスワード管理'),
         h('div', { class: 'start-actions' },
           h('button', { class: 'btn primary big ib', onclick: openFileFlow }, icon('folder-open'), 'ファイルを開く'),
-          h('button', { class: 'btn big ib', onclick: createFlow }, icon('new-file'), '新規作成'))),
+          h('button', { class: 'btn big ib', onclick: () => createFlow() }, icon('new-file'), '新規作成'),
+          h('button', { class: 'btn big ib', onclick: migrateFlow }, icon('open-file'), 'ほかのアプリから移す'))),
       host.isAndroid ? await autofillCard({ where: 'start' }) : null,
-      recent.length ? h('section', { class: 'card' }, h('h2', {}, '最近使ったファイル（この端末）'),
+      recent.length ? startFold('最近使ったファイル（この端末）', recent.length,
         h('ul', { class: 'plain-list' }, recent.map((r) => h('li', {},
           h('button', { class: 'link', onclick: async () => { try { const f = await fio.openRecent(r); if (f) beginUnlock(await offerNameFix(f)); } catch (e) { toast(e.message); } } }, r.name),
           h('span', { class: 'muted small' }, fmtDateTime(r.at)),
           h('button', { class: 'icon-btn', title: '一覧から外す', 'aria-label': '一覧から外す', onclick: async () => { await fio.forgetRecent(r.key); renderStart(); } }, icon('close')))))) : null,
-      known.length ? h('section', { class: 'card' }, h('h2', {}, 'この端末に残っている版（暗号化済みの控え）'),
+      known.length ? startFold('この端末に残っている版（暗号化済みの控え）', known.length,
         h('p', { class: 'muted small' }, 'クラウドのファイルが古くなった・壊れた時の復旧用です。開くにはパスワードが必要です。'),
         h('ul', { class: 'plain-list' }, known.map((k) => h('li', {},
           h('button', { class: 'link', onclick: () => openSnapshotFlow(k, k.snapshots[0]) }, fio.cleanFileName(k.name) || k.key),
@@ -412,10 +421,10 @@ Google ドライブなどのアプリで「${hd.name}」を「${clean}」に名�
   }
 }
 
-function detectKind(bytes) {
+function detectKind(bytes, name = '') {
   const head = new TextDecoder().decode(bytes.subarray(0, 64));
   if (/^\s*\{/.test(head)) return 'kagi';
-  if (L.looksLikeLegacy(bytes)) return 'legacy';
+  if (L.looksLikeLegacy(bytes, name)) return 'legacy';
   return null;
 }
 
@@ -480,8 +489,8 @@ function quickUnlock(entry) {
 }
 
 async function beginUnlock(file, { afterLock = false, presetPassword = null } = {}) {
-  const kind = detectKind(file.bytes);
-  if (!kind) { toast('Himekagi のファイル（.kagi）ではないようです'); return; }
+  const kind = detectKind(file.bytes, file.name);
+  if (!kind) { toast(`${file.name} は開けません。Himekagi のファイル（.kagi）ではないようです`, 6000); return; }
   file.kind = kind;
   let env = null, pre = null;
   if (kind === 'kagi') {
@@ -603,6 +612,8 @@ async function unlock(file, password, { afterLock }) {
   normalizeVault(vault);
   Object.assign(S, { file, kind: file.kind, vault, header, session, legacyKey, dirty: false, sel: null, search: '', reveal: new Set(), banner: null, mobileDetail: false, expiryShown: false });
   S.knownKey = store.knownKeyFor({ kind: file.kind, header, fileName: file.name });
+  // 「最近使ったファイル」に入れる（いちばん上が、次に起動したときの「前回のファイル」になる）。開けたときだけ入れる
+  await fio.rememberHandle(file.handle);
   await restoreSelection();
   await afterOpen({ afterLock, password });
 }
@@ -780,7 +791,24 @@ async function openSnapshotFlow(known, snap) {
 }
 
 // ---------------- 新規作成 ----------------
-async function createFlow() {
+/** 最初の画面の「ほかのアプリから移す」：新しいファイルを作って、続けて CSV を取り込む */
+async function migrateFlow() {
+  const ok = await modal({
+    title: 'ほかのアプリから移す',
+    body: [
+      h('p', {}, 'ほかのパスワード管理アプリ（Chrome・Edge・Bitwarden・KeePass・1Password など）から書き出した CSV ファイルを、Himekagi に取り込みます。'),
+      h('ol', {},
+        h('li', {}, '前のアプリで、パスワードを CSV ファイルに書き出しておきます'),
+        h('li', {}, 'Himekagi のファイルを新しく作ります（マスターパスワードを決めて、保存先を選びます）'),
+        h('li', {}, '書き出した CSV ファイルを選んで、取り込みます')),
+      h('p', { class: 'muted small' }, 'すでに Himekagi のファイルがあるときは、そのファイルを開いてから、メニューの「ファイル」→「CSV から取り込む」で取り込めます。'),
+    ],
+    buttons: [{ label: 'キャンセル', value: false }, { label: '次へ', value: true, kind: 'primary' }],
+  });
+  if (ok) await createFlow({ thenImport: true });
+}
+
+async function createFlow({ thenImport = false } = {}) {
   const name = h('input', { type: 'text', value: 'passwords', spellcheck: 'false' });
   const pw = h('input', { type: 'password', autocomplete: 'new-password' });
   const pw2 = h('input', { type: 'password', autocomplete: 'new-password' });
@@ -821,6 +849,12 @@ async function createFlow() {
   pw.value = ''; pw2.value = '';
   await save();
   if (!S.file?.bytes) { toast('まだファイルになっていません。［保存］で書き出してください', 6000); await maybeShowTutorial(); return; }
+  // 「ほかのアプリから移す」：続けて CSV を選んでもらい、取り込めたらそのまま保存する
+  if (thenImport) {
+    const added = await csvImportFlow({ saveAfter: true });
+    // 選ばずにやめたときだけ、あとからでも取り込めることを伝える（取り込めなかった理由の表示は消さない）
+    if (added === undefined) toast('取り込みは、あとからメニューの「ファイル」→「CSV から取り込む」でもできます', 6000);
+  }
   // Android：その場で「指紋・顔で開けるようにしますか？」を聞く（作るときに入れたパスワードを使う。次に開くときまで待たせない）
   if (host.isAndroid && S.knownKey) await offerBioEnroll(S.knownKey, password);
   await maybeShowTutorial(); // スマホ：はじめての方に1回だけ使い方の案内
@@ -2081,9 +2115,10 @@ async function offerDraftRestore() {
 }
 
 // ---------------- 比較・統合 ----------------
-async function unlockOther(file) {
-  const kind = detectKind(file.bytes);
-  if (!kind) { toast('対応していないファイルです'); return null; }
+/** accepts：読み込めないファイルを選んだときに、読み込めるファイルとして知らせる拡張子。pwTitle：パスワードを聞く画面の見出し */
+async function unlockOther(file, { accepts = '.kagi・.idm', pwTitle = '比較するファイルのパスワード' } = {}) {
+  const kind = detectKind(file.bytes, file.name);
+  if (!kind) { toast(`${file.name} は読み込めません。読み込めるのは ${accepts} のファイルです`, 6000); return null; }
   try {
     if (kind === 'kagi') {
       const env = X.parseEnvelope(new TextDecoder().decode(file.bytes));
@@ -2091,14 +2126,14 @@ async function unlockOther(file) {
         try { const r = await X.decryptWithSession(env, S.session); return { ...r, kind }; } catch { /* 別パスワード */ }
       }
       let out = null;
-      const pw = await passwordPrompt('比較するファイルのパスワード', file.name, { check: async (p) => { out = await X.decryptEnvelope(env, p); return true; } });
+      const pw = await passwordPrompt(pwTitle, file.name, { check: async (p) => { out = await X.decryptEnvelope(env, p); return true; } });
       return pw ? { ...out, kind } : null;
     }
     if (S.legacyKey) {
       try { return { vault: L.legacyXmlToVault(L.decryptLegacy(file.bytes, S.legacyKey)), header: null, kind }; } catch { /* 別パスワード */ }
     }
     let out = null;
-    const pw = await passwordPrompt('比較するファイルのパスワード', file.name, { check: (p) => { out = L.openLegacy(file.bytes, p); return true; } });
+    const pw = await passwordPrompt(pwTitle, file.name, { check: (p) => { out = L.openLegacy(file.bytes, p); return true; } });
     return pw ? { vault: out, header: null, kind } : null;
   } catch (e) {
     toast(e.message);
@@ -2492,13 +2527,21 @@ function appendAsFolder(vault, name) {
   toast(`「${name}」フォルダに ${n} 件を追加しました。保存をお忘れなく`, 5000);
 }
 
+/** XML を読み込めなかったときの文。形の違う XML（RSS など）には、読み込める XML が何かを伝える */
+function xmlErrText(name, e) {
+  if (e?.code === 'NOT_IDM_XML') return `${name} は読み込めません。読み込めるのは、前の形式（.idm）から書き出した XML です`;
+  return `読み込めませんでした: ${errText(e)}`;
+}
+
 async function xmlImportFlow() {
   if (editLocked()) return;
   const f = await fio.pickFile().catch((e) => { toast(errText(e)); return null; });
   if (!f) return;
   let v;
-  try { v = L.legacyXmlToVault(decodeXmlBytes(f.bytes)); } catch (e) { toast(`読み込めませんでした: ${errText(e)}`, 6000); return; }
+  try { v = L.legacyXmlToVault(decodeXmlBytes(f.bytes)); } catch (e) { toast(xmlErrText(f.name, e), 6000); return; }
   const n = M.countItems(v).items;
+  // アイテムが無い XML で「置き換える」と、今のデータが全部消えてしまうので、ここで止める
+  if (!n) { toast(`${f.name} にはアイテムがありません。何も変えていません`, 6000); return; }
   const mode = M.countItems(S.vault).items ? await modal({
     title: 'XML から読み込む',
     body: [h('p', {}, `${f.name}：アイテム ${n} 件`), h('p', {}, '今のデータに追加しますか？ それとも置き換えますか？')],
@@ -2506,7 +2549,7 @@ async function xmlImportFlow() {
   }) : 'replace';
   if (!mode) return;
   if (mode === 'append') return appendAsFolder(v, f.name.replace(/\.xml$/i, ''));
-  if (M.countItems(S.vault).items && !(await confirmDialog('置き換えの確認', `今のデータ（アイテム ${M.countItems(S.vault).items} 件）を、XML の内容で置き換えます。保存するまではファイルに反映されません。`, '置き換える', true))) return;
+  if (M.countItems(S.vault).items && !(await confirmDialog('置き換えの確認', `今のデータ（アイテム ${M.countItems(S.vault).items} 件）を、XML の内容（アイテム ${n} 件）で置き換えます。保存するまではファイルに反映されません。`, '置き換える', true))) return;
   normalizeVault(v);
   const now = Date.now();
   for (const { node } of M.walk(S.vault.children)) S.vault.tombstones.push({ id: node.id, deletedAt: now });
@@ -2526,9 +2569,9 @@ async function appendFromFileFlow() {
   if (!f) return;
   if (/\.xml$/i.test(f.name)) {
     try { return appendAsFolder(L.legacyXmlToVault(decodeXmlBytes(f.bytes)), f.name.replace(/\.xml$/i, '')); }
-    catch (e) { toast(`読み込めませんでした: ${errText(e)}`, 6000); return; }
+    catch (e) { toast(xmlErrText(f.name, e), 6000); return; }
   }
-  const other = await unlockOther(f);
+  const other = await unlockOther(f, { accepts: '.kagi・.idm・.xml', pwTitle: '読み込むファイルのパスワード' });
   if (!other) return;
   appendAsFolder(other.vault, baseName(f.name));
 }
@@ -3283,12 +3326,14 @@ async function backupAfterSave(snap) {
 }
 
 // ================= CSV =================
-async function csvImportFlow() {
-  if (editLocked()) return;
-  const f = await fio.pickFile().catch((e) => { toast(errText(e)); return null; });
-  if (!f) return;
+/** saveAfter：取り込めたら、そのまま保存する（「ほかのアプリから移す」で、作ったばかりのファイルに入れるとき）。
+ *  戻り値は取り込んだ件数。取り込めなかったときは 0（理由は表示済み）、選ばずにやめたときは undefined */
+async function csvImportFlow({ saveAfter = false } = {}) {
+  if (editLocked()) return 0;
+  const f = await fio.pickFile().catch((e) => { toast(errText(e)); return 0; });
+  if (!f) return f === 0 ? 0 : undefined;
   const rows = CSV.parseCsv(CSV.decodeCsvBytes(f.bytes));
-  if (rows.length < 2) { toast('CSV に取り込めるデータがありません'); return; }
+  if (rows.length < 2) { toast('CSV に取り込めるデータがありません'); return 0; }
   const [headers, ...data] = rows;
   const mapping = CSV.detectMapping(headers);
   const format = CSV.detectFormat(headers);
@@ -3323,12 +3368,17 @@ async function csvImportFlow() {
     buttons: [{ label: 'キャンセル', value: false }, { label: '取り込む', value: true, kind: 'primary' }],
   });
   if (!ok) return;
-  if (mapping.password === undefined) { toast('パスワードの列が割り当てられていません'); return; }
+  if (mapping.password === undefined) { toast('パスワードの列が割り当てられていません'); return 0; }
   const entries = CSV.rowsToItems(S.vault, data, mapping, { useFolders: useFolders.checked });
   const r = CSV.importInto(S.vault, entries, { folderName: folderName.value.trim() || '取り込み', skipDuplicates: skipDup.checked });
-  if (r.added) { markDirty(); S.sel = r.folder.id; }
+  // 全部重複などで1件も入らなかったときは、データは変わっていない（保存も要らない）
+  if (!r.added) { toast(`取り込んだアイテムはありません${r.skipped ? `（${r.skipped} 件はすべて重複のためスキップ）` : ''}。何も変えていません`, 6000); return 0; }
+  markDirty(); S.sel = r.folder.id;
   renderMain();
-  toast(`${r.added} 件を取り込みました${r.skipped ? `（重複 ${r.skipped} 件はスキップ）` : ''}。保存をお忘れなく`, 5000);
+  const done = `${r.added} 件を取り込みました${r.skipped ? `（重複 ${r.skipped} 件はスキップ）` : ''}`;
+  if (saveAfter) { await save(); toast(S.dirty ? `${done}。まだ保存されていません。［保存］を押してください` : `${done}。保存しました`, 6000); }
+  else toast(`${done}。保存をお忘れなく`, 5000);
+  return r.added;
 }
 
 async function csvExportFlow() {

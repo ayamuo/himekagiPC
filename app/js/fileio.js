@@ -30,6 +30,9 @@ export function cleanFileName(name) {
   return String(name || '').replace(/.(kagi|idm).txt$/i, '.$1');
 }
 
+/** Himekagi のファイル（.kagi・.idm。余計な .txt が付いたものも）か。「最近使ったファイル」に入れるのはこれだけ */
+export const isDataFileName = (name) => /\.(kagi|idm)(\.txt)?$/i.test(String(name || ''));
+
 /** 本当のファイル名に余計な .txt が付いているか */
 export const hasExtraTxt = (name) => cleanFileName(name) !== String(name || '');
 
@@ -56,22 +59,20 @@ async function fromHandle(handle) {
   return { name: file.name, bytes: await readAsBytes(file), lastModified: file.lastModified, handle };
 }
 
-/** ファイルを開く。キャンセル時は null */
+/**
+ * ファイルを選ぶ。キャンセル時は null。
+ * 「最近使ったファイル」には、ここでは入れない（ロックを解除できたときに入れる。追加で読み込む・比較で選んだファイルや、開けなかったファイルは入れない）
+ */
 export async function pickFile() {
   if (viaHost) {
     const r = await host.call('openFile', {}, NO_TIMEOUT);
     if (r?.cancelled) return null;
-    const f = fromHost(r);
-    // 「最近使ったファイル」には Himekagi のファイルだけを入れる（CSV の取り込みで選んだファイルは入れない）
-    if (/\.(kagi|idm)(\.txt)?$/i.test(r.name || '')) await rememberHandle(f.handle);
-    return f;
+    return fromHost(r);
   }
   if (canHandleFiles) {
     try {
       const [handle] = await window.showOpenFilePicker({ types: PICK_TYPES, excludeAcceptAllOption: false, multiple: false });
-      const f = await fromHandle(handle);
-      await rememberHandle(handle);
-      return f;
+      return await fromHandle(handle);
     } catch (e) {
       if (e?.name === 'AbortError') return null;
       throw e;
@@ -161,7 +162,8 @@ export async function rememberHandle(handle) {
 }
 
 async function rememberHandleInner(handle) {
-  if (!handle) return;
+  // Himekagi のファイルだけを入れる（CSV の書き出し・取り込みで選んだファイルは入れない）
+  if (!handle || !isDataFileName(handle.name)) return;
   const items = await all('handles');
   for (const { key, value } of items) {
     const same = isHostHandle(handle) ? sameHostFile(handle, value.handle) : await value.handle?.isSameEntry?.(handle);
@@ -174,7 +176,8 @@ async function rememberHandleInner(handle) {
 
 export async function recentHandles() {
   if (!canHandleFiles) return [];
-  return (await all('handles')).map((e) => ({ key: e.key, ...e.value, name: cleanFileName(e.value.name) })).sort((a, b) => b.at - a.at);
+  // 前の版で入ってしまった CSV などは出さない
+  return (await all('handles')).filter((e) => isDataFileName(e.value?.name)).map((e) => ({ key: e.key, ...e.value, name: cleanFileName(e.value.name) })).sort((a, b) => b.at - a.at);
 }
 
 export async function openRecent(entry) {

@@ -73,6 +73,24 @@ await test('復号して内容を読める', () => {
 await test('旧形式：間違ったパスワードを検出', () => {
   assert.throws(() => L.openLegacy(sample, 'abc124'), { name: 'WrongPasswordError' });
 });
+await test('旧形式の見分け：zip・PDF・画像・文字だけのファイルを .idm と見間違えない（大きさが8の倍数でも）', () => {
+  const pad = (head) => { const b = new Uint8Array(512); b.set(head); for (let i = head.length; i < b.length; i++) b[i] = (i * 37) % 256; return b; };
+  const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
+  assert.equal(L.looksLikeLegacy(sample, 'sample.idm'), true);
+  assert.equal(L.looksLikeLegacy(sample, 'sample.idm.txt'), true);
+  assert.equal(L.looksLikeLegacy(sample, 'sample'), true);                   // 名前が変わっていても、中身が暗号なら .idm として扱う
+  for (const [name, head] of [
+    ['test.zip', [0x50, 0x4b, 0x03, 0x04]], ['doc.pdf', ascii('%PDF-1.7')], ['a.png', [0x89, 0x50, 0x4e, 0x47]],
+    ['a.jpg', [0xff, 0xd8, 0xff, 0xe0]], ['a.gif', ascii('GIF89a')], ['a.gz', [0x1f, 0x8b, 0x08, 0x00]],
+  ]) assert.equal(L.looksLikeLegacy(pad(head), name), false, name);
+  const text = new TextEncoder().encode('name,url,username,password\nexample,https://example.com/,taro,pass1234\n'.padEnd(128, ' '));
+  assert.equal(L.looksLikeLegacy(text, 'a.csv'), false, 'CSV');
+  assert.equal(L.looksLikeLegacy(pad([0x50, 0x4b, 0x03, 0x04]), 'renamed.idm'), true); // .idm という名前なら、中身で断らない（パスワードで確かめる）
+});
+await test('XML：.idm の形でない XML（RSS など）は、それと分かる印を付けて断る（壊れた XML とは分ける）', () => {
+  assert.throws(() => L.legacyXmlToVault('<?xml version="1.0"?><rss><channel><title>x</title></channel></rss>'), { code: 'NOT_IDM_XML' });
+  assert.throws(() => L.legacyXmlToVault('<idmData><folder name="a">'), (e) => e.code !== 'NOT_IDM_XML');
+});
 await test('56バイトを超えるパスワードは拒否', () => {
   assert.throws(() => L.legacyKey('x'.repeat(57)));
   L.legacyKey('x'.repeat(56));
@@ -796,6 +814,19 @@ await test('説明の文の中の絵（{i:名前}）と「ボタンの絵の意�
   for (const s of HOWTO.sections) for (const [n] of s.icons || []) names.add(n);
   assert.ok(names.size > 10, `絵の数が少なすぎる: ${names.size}`);
   for (const n of names) assert.ok(ICONS[n], `ない絵: ${n}`);
+});
+
+await test('最近使ったファイル：入れるのは Himekagi のファイル（.kagi・.idm）だけ。CSV の書き出しや取り込みで選んだファイルは入れない', async () => {
+  const F = await appJs('fileio.js');
+  for (const n of ['a.kagi', 'B.KAGI', 'old.idm', 'a.kagi.txt', 'old.idm.txt']) assert.equal(F.isDataFileName(n), true, n);
+  for (const n of ['a_export.csv', 'a.xml', 'a.txt', 'kagi', 'a.kagi.csv', '', undefined]) assert.equal(F.isDataFileName(n), false, String(n));
+});
+
+await test('最近使ったファイル：入れるのは本当に開けた（ロックを解除できた）ときだけ。選んだだけ（追加で読み込む・比較・開けなかった）では入れない', async () => {
+  const src = (f) => fs.readFileSync(path.join(here, '..', 'app', 'js', f), 'utf8');
+  const body = (s, name) => { const i = s.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return s.slice(i, s.indexOf('\n}\n', i)); };
+  assert.ok(!body(src('fileio.js'), 'pickFile').includes('rememberHandle'), 'pickFile が一覧に入れている');
+  assert.ok(body(src('app.js'), 'unlock').includes('fio.rememberHandle('), 'ロック解除できたときに一覧に入れていない');
 });
 
 await test('端末内のメモが壊れて読めない・書けないときも、エラーにせず「無い」として進める（.kagi の開く・保存を止めない）', async () => {
