@@ -12,6 +12,7 @@ import * as host from './host.js';
 import * as AT from './autotype.js';
 import * as CSV from './csv.js';
 import * as D from './domain.js';
+import * as AF from './autofill-allow.js';
 import * as BC from './brandcheck.js';
 import * as HL from './health.js';
 import { BRANDS, CATEGORIES } from './brands.js';
@@ -3923,8 +3924,44 @@ async function autofillCard({ where = 'settings' } = {}) {
         h('button', { class: 'btn primary', onclick: () => host.call('enableAutofill').catch((e) => toast(e.message)) }, '自動入力サービスに設定する')],
     where === 'settings' ? h('label', { class: 'check' }, autoPick, 'そのサイト（アプリ）に合うアイテムが1つだけなら、選ぶ画面を出さずにすぐ入力する（この端末にファイルが2つ以上あるときは、取り違えを防ぐため、いつも選ぶ画面を出します）') : null,
     h('p', { class: 'muted small' }, '自動入力には、この端末で最後に開いた（保存した）版のデータを使います。'),
+    where === 'settings' ? autofillAllowBox() : null,
     where === 'start' ? h('button', { class: 'link small', onclick: async () => { await store.setSetting('autofillCardHidden', true); card.remove(); } }, '今後この案内を表示しない（設定からいつでも設定できます）') : null);
   return card;
+}
+
+/**
+ * Android版：自動入力の画面でこの端末に覚えた許可（許可したドメイン・アプリに覚えたアイテム）の一覧と取り消し。
+ * 間違えて許可しても、取り消せば次からはまた止まって確かめる
+ */
+function autofillAllowBox() {
+  const list = h('ul', { class: 'plain-list' });
+  // 名前は開いているファイルから探す（許可はアイテムの ID で覚えているため）
+  const nameOf = (id) => {
+    if (!S.vault) return '（名前はファイルを開くと出ます）';
+    const it = M.listItems(S.vault).find((e) => e.node.id === id)?.node;
+    return it ? `「${it.name || '(名前なし)'}」` : '（このファイルに無いアイテム）';
+  };
+  const draw = async () => {
+    const rows = AF.allowanceRows(await store.getSetting('autofillDomains', {}), await store.getSetting('autofillAppLinks', {}));
+    clear(list, rows.length ? rows.map((r) => h('li', {},
+      h('span', { class: 'grow' }, r.kind === 'domain'
+        ? [nameOf(r.itemId), ' に ', h('strong', {}, r.domain), ' を許可']
+        : [nameOf(r.itemId), ' をアプリ ', h('strong', {}, r.pkg), ' で使う']),
+      h('button', { class: 'btn small', 'aria-label': `${r.kind === 'domain' ? r.domain : r.pkg} の許可を取り消す`, onclick: () => revoke(r) }, '取り消す')))
+      : h('li', { class: 'muted small' }, 'ありません。'));
+  };
+  const revoke = async (r) => {
+    // 取り消す直前に読み直す（自動入力の画面で足したものを消さないように）
+    if (r.kind === 'domain') await store.setSetting('autofillDomains', AF.revokeDomain(await store.getSetting('autofillDomains', {}), r.itemId, r.domain));
+    else await store.setSetting('autofillAppLinks', AF.revokeApp(await store.getSetting('autofillAppLinks', {}), r.key, r.itemId));
+    toast(r.kind === 'domain' ? `${r.domain} の許可を取り消しました。次からはまた止まって確かめます` : `アプリ ${r.pkg} に覚えたアイテムを取り消しました`, 5000);
+    await draw();
+  };
+  draw();
+  return h('div', {},
+    h('h3', {}, '許可したドメイン・覚えたアプリ'),
+    h('p', { class: 'muted small' }, '自動入力の画面で「このドメインも正しいので許可する」を押したものと、アプリで選んで覚えたアイテムです。間違えて許可したときは［取り消す］を押してください。'),
+    list);
 }
 
 // 開発時（localhost）の動作確認用フック：ファイル選択ダイアログを使わずにバイト列を開く

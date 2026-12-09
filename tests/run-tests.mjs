@@ -845,6 +845,26 @@ await test('Android の自動入力の画面が呼ぶ関数は、どれも共通
   }
 });
 
+await test('Android の自動入力の許可（ドメイン・アプリ）は、一覧にでき、1件ずつ取り消せる', async () => {
+  const A = await appJs('autofill-allow.js');
+  const domains = { item1: ['evil.example', 'alt.example'], item2: ['x.example'] };
+  const apps = { 'com.example.app#AB:CD': ['item1', 'item3'] };
+  const rows = A.allowanceRows(domains, apps);
+  assert.deepEqual(rows.filter((r) => r.kind === 'domain').map((r) => `${r.itemId} ${r.domain}`), ['item1 evil.example', 'item1 alt.example', 'item2 x.example']);
+  assert.deepEqual(rows.filter((r) => r.kind === 'app').map((r) => `${r.pkg} ${r.itemId}`), ['com.example.app item1', 'com.example.app item3']);
+  // 取り消すと、そのドメインだけが消える。元の設定は書き換えない（保存してから画面を変える）
+  const d2 = A.revokeDomain(domains, 'item1', 'evil.example');
+  assert.deepEqual(d2, { item1: ['alt.example'], item2: ['x.example'] });
+  assert.deepEqual(domains.item1, ['evil.example', 'alt.example']);
+  // 最後の1件を取り消したら、アイテムの欄ごと消す
+  assert.deepEqual(A.revokeDomain(d2, 'item2', 'x.example'), { item1: ['alt.example'] });
+  assert.deepEqual(A.revokeApp(apps, 'com.example.app#AB:CD', 'item1'), { 'com.example.app#AB:CD': ['item3'] });
+  assert.deepEqual(A.revokeApp({ 'p#s': ['i'] }, 'p#s', 'i'), {});
+  // 何も無い・壊れた設定でも止まらない
+  assert.deepEqual(A.allowanceRows(undefined, null), []);
+  assert.deepEqual(A.allowanceRows({ a: 'not-array' }, { b: null }), []);
+});
+
 await test('端末内のメモが壊れて読めない・書けないときも、エラーにせず「無い」として進める（.kagi の開く・保存を止めない）', async () => {
   // 開こうとすると必ず失敗する保存場所（WebView のデータベースが開けないときと同じ）
   globalThis.indexedDB = { open() { const r = {}; setTimeout(() => { r.error = new Error('テスト用：開けない'); r.onerror?.(); }); return r; } };

@@ -212,6 +212,7 @@ input.expired { border-color: var(--danger); color: var(--danger); }
 .plain-list li { display: flex; gap: .75rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .plain-list li:last-child { border-bottom: 0; }
 .plain-list li > .link { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.plain-list li > .grow { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
 .plain-list li > .icon-btn:last-child { margin-left: auto; } /* ✕ は行の右端に（次の行へ回り込ませない） */
 .center-card { width: min(440px, calc(100% - 2rem)); margin: 10vh auto 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: var(--card-pad); }
 .center-card .row { justify-content: flex-end; margin-top: 1rem; }
