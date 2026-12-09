@@ -829,6 +829,22 @@ await test('最近使ったファイル：入れるのは本当に開けた（�
   assert.ok(body(src('app.js'), 'unlock').includes('fio.rememberHandle('), 'ロック解除できたときに一覧に入れていない');
 });
 
+await test('Android の自動入力の画面が呼ぶ関数は、どれも共通の app/js にある（消した関数を呼んで「読み込み中…」で止まらない）', async () => {
+  // 自動入力の画面は Android のリポジトリ（android/）にある。手元に無いとき（公開リポジトリだけのとき）は確かめない
+  const page = path.join(here, '..', 'android', 'app', 'src', 'main', 'assets', 'js', 'autofill-page.js');
+  if (!fs.existsSync(page)) return;
+  const src = fs.readFileSync(page, 'utf8');
+  for (const [, ns, mod] of src.matchAll(/import \* as (\w+) from '\.\/([\w-]+)\.js'/g)) {
+    const ex = await appJs(`${mod}.js`);
+    const used = new Set([...src.matchAll(new RegExp(`\\b${ns}\\.(\\w+)\\(`, 'g'))].map((m) => m[1]));
+    for (const name of used) assert.ok(typeof ex[name] === 'function', `${mod}.js に ${name} が無い`);
+  }
+  for (const [, names, mod] of src.matchAll(/import \{([^}]+)\} from '\.\/([\w-]+)\.js'/g)) {
+    const ex = await appJs(`${mod}.js`);
+    for (const name of names.split(',').map((s) => s.trim().split(/\s+as\s+/)[0]).filter(Boolean)) assert.ok(name in ex, `${mod}.js に ${name} が無い`);
+  }
+});
+
 await test('端末内のメモが壊れて読めない・書けないときも、エラーにせず「無い」として進める（.kagi の開く・保存を止めない）', async () => {
   // 開こうとすると必ず失敗する保存場所（WebView のデータベースが開けないときと同じ）
   globalThis.indexedDB = { open() { const r = {}; setTimeout(() => { r.error = new Error('テスト用：開けない'); r.onerror?.(); }); return r; } };

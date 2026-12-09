@@ -25,7 +25,7 @@ import { closeDropdown, setupTreeDnD, menuBar, treeContextMenu, applyLayoutSetti
 
 const APP_VERSION = '0.9.8';
 // スマホ版を Play ストアで公開したら true にする（「このアプリをレビューする」を出し、紹介の URL をストアのページにする）
-const PLAY_STORE_LISTED = false;
+const PLAY_STORE_LISTED = true;
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=jp.kagibako';
 const INTRO_URL = 'https://ayamuo.github.io/himekagi_official/'; // ストアで公開するまでの紹介先（公式サイトのスマホアプリのページ）
 const $app = document.getElementById('app');
@@ -797,10 +797,11 @@ async function migrateFlow() {
     title: 'ほかのアプリから移す',
     body: [
       h('p', {}, 'ほかのパスワード管理アプリ（Chrome・Edge・Bitwarden・KeePass・1Password など）から書き出した CSV ファイルを、Himekagi に取り込みます。'),
+      h('p', {}, '先に、前のアプリでパスワードを CSV ファイルに書き出しておいてください。そのあと、次の 3 つの手順で進みます。'),
       h('ol', {},
-        h('li', {}, '前のアプリで、パスワードを CSV ファイルに書き出しておきます'),
-        h('li', {}, 'Himekagi のファイルを新しく作ります（マスターパスワードを決めて、保存先を選びます）'),
-        h('li', {}, '書き出した CSV ファイルを選んで、取り込みます')),
+        h('li', {}, 'ファイル名とマスターパスワードを決める'),
+        h('li', {}, 'Himekagi のファイル（.kagi）の保存先を選ぶ'),
+        h('li', {}, '取り込む CSV ファイルを選ぶ')),
       h('p', { class: 'muted small' }, 'すでに Himekagi のファイルがあるときは、そのファイルを開いてから、メニューの「ファイル」→「CSV から取り込む」で取り込めます。'),
     ],
     buttons: [{ label: 'キャンセル', value: false }, { label: '次へ', value: true, kind: 'primary' }],
@@ -821,13 +822,13 @@ async function createFlow({ thenImport = false } = {}) {
     meter.textContent = pw.value ? `強度: ${label}（約${bits}bit）` : '';
   });
   const ok = await modal({
-    title: '新しいデータファイルを作成',
+    title: thenImport ? 'ほかのアプリから移す（1 / 3）' : '新しいデータファイルを作成',
     body: [
       h('label', { class: 'field' }, h('span', {}, 'ファイル名'), h('div', { class: 'row' }, name, h('span', {}, '.kagi'))),
       h('label', { class: 'field' }, h('span', {}, 'マスターパスワード'), pw), capsWarning(pw), meter,
       h('label', { class: 'field' }, h('span', {}, 'マスターパスワード（確認）'), pw2),
       h('p', { class: 'muted small' }, '忘れると誰にも復元できません。長いフレーズ（例: 4単語以上）がおすすめです。'),
-      h('p', { class: 'muted small' }, '［作成］のあと、ファイルの保存先を選びます。'), err],
+      thenImport ? null : h('p', { class: 'muted small' }, '［作成］のあと、ファイルの保存先を選びます。'), err],
     buttons: [{ label: 'キャンセル', value: false }, { label: '作成', value: true, kind: 'primary', validate: () => {
       err.textContent = '';
       if (!name.value.trim()) { err.textContent = 'ファイル名を入力してください'; return false; }
@@ -847,11 +848,27 @@ async function createFlow({ thenImport = false } = {}) {
   // 作った時点でファイルにする（保存先を選んでもらう）。ファイルになれば、次に起動したとき「前回のファイル」として開ける
   const password = pw.value;
   pw.value = ''; pw2.value = '';
+  // 「ほかのアプリから移す」：保存の画面を、CSV を選ぶ画面と取り違えないように、先に何をする画面かを伝える
+  if (thenImport) {
+    await modal({
+      title: 'ほかのアプリから移す（2 / 3）',
+      body: [h('p', {}, `作った Himekagi のファイル（${S.file.name}）を保存する場所を選びます。`),
+        h('p', {}, 'ここではまだ CSV は選びません。CSV はこのあと選びます。')],
+      buttons: [{ label: '保存先を選ぶ', value: true, kind: 'primary' }],
+      dismissable: false,
+    });
+  }
   await save();
   if (!S.file?.bytes) { toast('まだファイルになっていません。［保存］で書き出してください', 6000); await maybeShowTutorial(); return; }
   // 「ほかのアプリから移す」：続けて CSV を選んでもらい、取り込めたらそのまま保存する
   if (thenImport) {
-    const added = await csvImportFlow({ saveAfter: true });
+    const go = await modal({
+      title: 'ほかのアプリから移す（3 / 3）',
+      body: [h('p', {}, `保存できました（${S.file.name}）。`),
+        h('p', {}, '次に、前のアプリで書き出した CSV ファイルを選びます。')],
+      buttons: [{ label: 'あとで', value: false }, { label: 'CSV を選ぶ', value: true, kind: 'primary' }],
+    });
+    const added = go ? await csvImportFlow({ saveAfter: true }) : undefined;
     // 選ばずにやめたときだけ、あとからでも取り込めることを伝える（取り込めなかった理由の表示は消さない）
     if (added === undefined) toast('取り込みは、あとからメニューの「ファイル」→「CSV から取り込む」でもできます', 6000);
   }
@@ -3338,7 +3355,9 @@ async function csvImportFlow({ saveAfter = false } = {}) {
   const mapping = CSV.detectMapping(headers);
   const format = CSV.detectFormat(headers);
   const preview = h('div', { class: 'csv-preview' });
-  const folderName = h('input', { type: 'text', value: `取り込み ${M.todayISO()}` });
+  // 取り込み先のフォルダ名は、CSV のファイル名（拡張子を除く）。どの CSV から来たか分かるように。取れなければ日付
+  const csvBase = String(f.name || '').split(/[\\/]/).pop().replace(/\.[^.]*$/, '').trim();
+  const folderName = h('input', { type: 'text', value: csvBase || `取り込み ${M.todayISO()}` });
   const useFolders = h('input', { type: 'checkbox', checked: true });
   const skipDup = h('input', { type: 'checkbox', checked: true });
   const drawPreview = () => {
@@ -3348,10 +3367,21 @@ async function csvImportFlow({ saveAfter = false } = {}) {
       entries.map(({ item, path }) => h('tr', {}, h('td', {}, item.name), h('td', {}, item.account), h('td', {}, item.password ? '••••••' : ''), h('td', {}, item.url), h('td', {}, path.join('/'))))));
   };
   const mapRows = CSV.TARGETS.map(([k, label]) => h('div', { class: 'frow' }, h('span', { class: 'flabel' }, label),
-    h('select', { onchange: (e) => { if (e.target.value === '') delete mapping[k]; else mapping[k] = +e.target.value; drawPreview(); } },
+    h('select', { onchange: (e) => { if (e.target.value === '') delete mapping[k]; else mapping[k] = +e.target.value; syncNotes(); drawPreview(); } },
       h('option', { value: '' }, '（使わない）'),
       headers.map((hd, i) => h('option', { value: String(i), selected: mapping[k] === i }, hd || `列${i + 1}`))), h('span')));
   useFolders.addEventListener('change', drawPreview);
+  // フォルダの列がない CSV（Chrome・Edge など）では、チェックボックスは効かないので出さずに、理由を書く
+  const folderOpt = h('label', { class: 'check' }, useFolders, 'CSV のフォルダ／グループでサブフォルダを作る');
+  const noFolderNote = h('p', { class: 'muted small' }, 'この CSV にはフォルダの列がないため、すべて上の「取り込み先のフォルダ名」のフォルダに入ります（Chrome・Edge の書き出しにはフォルダが含まれません）。');
+  // 2段階認証の鍵の列があるときだけ、行き先と「コードは作らない」ことを書く（Himekagi でコードが出ると思わないように）
+  const totpNote = h('p', { class: 'muted small' }, '2段階認証の鍵は、各アイテムの「項目1」に「TOTP」という名前で入ります。Himekagi はこの鍵からワンタイムコードを作りません。コードは今までどおり認証アプリで出してください。');
+  function syncNotes() {
+    const has = mapping.folder !== undefined; folderOpt.hidden = !has; noFolderNote.hidden = has;
+    // Bitwarden の login_totp のように列はいつもあって中身が空のことが多いので、値が1件でもあるときだけ出す
+    totpNote.hidden = mapping.totp === undefined || !data.some((r) => (r[mapping.totp] ?? '').trim());
+  }
+  syncNotes();
   drawPreview();
   const ok = await modal({
     title: 'CSV から取り込む',
@@ -3361,8 +3391,9 @@ async function csvImportFlow({ saveAfter = false } = {}) {
       h('details', {}, h('summary', {}, '列の割り当て（自動で判定済み。違っていれば直してください）'), mapRows),
       h('h3', {}, 'プレビュー（先頭5件）'), preview,
       h('label', { class: 'field' }, h('span', {}, '取り込み先のフォルダ名'), folderName),
-      h('label', { class: 'check' }, useFolders, 'CSV のフォルダ／グループでサブフォルダを作る'),
+      folderOpt, noFolderNote,
       h('label', { class: 'check' }, skipDup, '同じ URL・ID・パスワードのものはスキップ'),
+      totpNote,
       h('p', { class: 'warn small' }, '取り込みが終わったら、元の CSV ファイル（パスワードが暗号化されずに入っています）は削除してください。ゴミ箱も空にしましょう。'),
     ],
     buttons: [{ label: 'キャンセル', value: false }, { label: '取り込む', value: true, kind: 'primary' }],
