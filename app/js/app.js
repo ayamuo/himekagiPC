@@ -23,7 +23,7 @@ import { phoneRow, renderPhoneList, phoneItemView, menuDialog, isPhone, phoneVie
 import { startPractice } from './practice.js';
 import { closeDropdown, setupTreeDnD, menuBar, treeContextMenu, applyLayoutSettings, splitter, shortcutsDialog, treeArrowKeys, treeDraggable } from './ui-pc.js';
 
-const APP_VERSION = '0.9.8';
+const APP_VERSION = '1.0.0';
 // スマホ版を Play ストアで公開したら true にする（「このアプリをレビューする」を出し、紹介の URL をストアのページにする）
 const PLAY_STORE_LISTED = true;
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=jp.kagibako';

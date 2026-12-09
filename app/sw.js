@@ -1,5 +1,5 @@
 // オフライン用 Service Worker（アプリ本体のみをキャッシュ。データファイルは一切扱わない）
-const CACHE = 'himekagi-v0.9.8';
+const CACHE = 'himekagi-v1.0.0';
 const ASSETS = [
   './',
   'index.html',
